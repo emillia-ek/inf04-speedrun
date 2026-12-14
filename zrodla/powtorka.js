@@ -1,0 +1,10 @@
+// [co chcę zrobić, kod, dział]
+const SCIAGA = [
+['Tekst i dane',[['Pobierz tekst','String t = et.getText().toString();',3],['Ustaw tekst','tv.setText("Wynik: " + x);',3],['Tekst na int','int x = Integer.parseInt(t);',4],['Tekst na double','double d = Double.parseDouble(t);',4],['Liczba na tekst','String.valueOf(x)',4],['Dwa miejsca po przecinku','String.format("%.2f", d)',4],['Porównaj teksty','a.equals(b)',4],['Losuj 1–6','random.nextInt(6) + 1',4]]],
+['Kontrolki',[['Znajdź kontrolkę','btn = findViewById(R.id.btn);',4],['Kliknięcie','btn.setOnClickListener(v -> { });',4],['Czy zaznaczony','cb.isChecked()',3],['Wybrany RadioButton','rg.getCheckedRadioButtonId() == R.id.rb1',3],['Wartość suwaka','sb.getProgress()',3],['Wybór ze Spinnera','sp.getSelectedItem().toString()',3],['Zmień obraz','img.setImageResource(R.drawable.kosc1);',3],['Ukryj element','tv.setVisibility(View.GONE);',3]]],
+['Komunikaty',[['Toast','Toast.makeText(this, "OK", Toast.LENGTH_SHORT).show();',4],['Błąd w polu','et.setError("Podaj imię");',4],['Logcat','Log.d("TAG", "tekst");',1]]],
+['Listy',[['Adapter','new ArrayAdapter<>(this, android.R.layout.simple_list_item_1, dane)',6],['Podłącz','lv.setAdapter(adapter);',6],['Odśwież','adapter.notifyDataSetChanged();',6],['Klik w element','lv.setOnItemClickListener((p, v, pos, id) -> { });',6]]],
+['Ekrany',[['Otwórz ekran','startActivity(new Intent(this, DrugaActivity.class));',7],['Przekaż dane','intent.putExtra("klucz", wartosc);',7],['Odbierz tekst','getIntent().getStringExtra("klucz")',7],['Zamknij ekran','finish();',7],['Zapisz przy obrocie','outState.putInt("licznik", licznik);',7]]],
+['Zapis',[['Otwórz preferencje','getSharedPreferences("ustawienia", MODE_PRIVATE)',8],['Zapisz','prefs.edit().putString("imie", imie).apply();',8],['Odczytaj','prefs.getString("imie", "")',8],['Wstaw do bazy','db.insert("notatki", null, wartosci);',8],['Zapytanie','db.rawQuery("SELECT * FROM notatki", null)',8]]]
+];
+if (typeof module !== 'undefined') module.exports = { SCIAGA };
