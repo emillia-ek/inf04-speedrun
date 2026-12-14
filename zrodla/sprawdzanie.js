@@ -2,13 +2,13 @@
 const Kod = (() => {
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const KEY = /^(public|private|protected|static|final|class|extends|implements|new|return|if|else|while|for|try|catch|void|int|double|float|long|boolean|this|super|null|true|false|import|package|instanceof)$/;
-  const KEYCS = /^(public|private|protected|static|readonly|const|class|partial|override|event|new|return|if|else|while|for|foreach|in|is|as|out|ref|try|catch|finally|void|int|double|float|long|byte|bool|string|object|var|this|base|null|true|false|using|namespace|get|set|value|nameof)$/;
+  const KEYCS = /^(public|private|protected|static|readonly|const|class|partial|override|event|new|return|if|else|while|for|foreach|in|is|as|out|ref|try|catch|finally|throw|switch|case|default|break|continue|do|struct|interface|abstract|virtual|sealed|enum|where|void|int|double|float|long|decimal|char|byte|bool|string|object|var|this|base|null|true|false|using|namespace|get|set|value|nameof)$/;
   const KEYJS = /^(import|from|export|default|const|let|var|function|return|if|else|for|of|in|new|class|extends|constructor|private|implements|this|super|null|undefined|true|false|async|await|try|catch|throw|typeof)$/;
   const KEYSQL = /^(select|insert|into|values|update|set|delete|from|where|order|by|and|or|join|on|limit)$/i;
   const col = (src, lang) => {
     if (/^(js|jsx|ts|json|sql|prisma)$/.test(lang)) return src.replace(/(\/\/.*|\/\*[^]*?\*\/)|("(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`[^`]*`)|(@\w+)|(<\/?[A-Za-z][\w.]*|<\/?>|\/>)|(\b\d[\d.]*)|([A-Za-zÀ-ž_$][\wÀ-ž$]*)|([^])/g, (m, c, s, a, t, n, w) =>
       c ? `<i>${esc(c)}</i>` : s ? `<s>${esc(s)}</s>` : a ? `<u>${a}</u>` : t ? `<b>${esc(t)}</b>` : n ? `<s>${n}</s>` : w ? ((lang === 'sql' ? KEYSQL : lang === 'prisma' ? /^(generator|datasource|model)$/ : KEYJS).test(w) ? `<b>${w}</b>` : w) : esc(m));
-    if (lang === 'java' || lang === 'cs') return src.replace(/(\/\/.*)|("(?:\\.|[^"\\])*")|(@\w+)|(\b\d[\d.]*f?\b)|([A-Za-zÀ-ž_]\w*)|([^])/g, (m, c, s, a, n, w) =>
+    if (lang === 'java' || lang === 'cs') return src.replace(/(\/\/.*|\/\*[^]*?\*\/)|(\$"(?:\{(?:[^{}"]|"[^"]*")*\}|\\.|[^"\\{])*"|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\\n])')|(@\w+)|(\b\d[\d.]*f?\b)|([A-Za-zÀ-ž_]\w*)|([^])/g, (m, c, s, a, n, w) =>
       c ? `<i>${esc(c)}</i>` : s ? `<s>${esc(s)}</s>` : a ? `<u>${a}</u>` : n ? `<s>${n}</s>` : w ? ((lang === 'cs' ? KEYCS : KEY).test(w) ? `<b>${w}</b>` : w) : esc(m));
     if (/^(xml|xaml|html)$/.test(lang)) return src.replace(/(<!--[^]*?-->)|("[^"]*")|(<\/?[\w.-]+|\/?>)|([*#()[\]\w:.-]+)(?==)|([^])/g, (m, c, s, t, a) =>
       c ? `<i>${esc(c)}</i>` : s ? `<s>${esc(s)}</s>` : t ? `<b>${esc(t)}</b>` : a ? `<u>${a}</u>` : esc(m));
@@ -19,7 +19,7 @@ const Kod = (() => {
   /* ---------- Java ---------- */
   const tok = src => {
     const out = []; let line = 1;
-    for (const m of clean(src).matchAll(/\/\*[^]*?\*\/|\/\/.*|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\])'|\d[\d.]*[fFdL]?|[\wÀ-ž$]+|->|==|!=|<=|>=|\+=|-=|\+\+|--|&&|\|\||\n|\S/g)) {
+    for (const m of clean(src).matchAll(/\/\*[^]*?\*\/|\/\/.*|\$"(?:\{(?:[^{}"]|"[^"]*")*\}|\\.|[^"\\{\n])*"|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\])'|\d[\d.]*[fFdL]?|[\wÀ-ž$]+|->|==|!=|<=|>=|\+=|-=|\+\+|--|&&|\|\||\n|\S/g)) {
       const t = m[0];
       if (t === '\n') { line++; continue; }
       if (/^\/[/*]/.test(t)) { line += (t.match(/\n/g) || []).length; continue; }
@@ -31,12 +31,75 @@ const Kod = (() => {
   const match = (a, i) => { let d = 0; for (let k = i; k < a.length; k++) { if (a[k].t === a[i].t) d++; else if (a[k].t === PAR[a[i].t] && !--d) return k; } return -1; };
   const is = (a, i, ...w) => w.every((x, k) => a[i + k] && a[i + k].t === x);
   // C#: różne zapisy tego samego sprowadzone do jednego
+  // $"a {x} b" → "a " + x + " b"
+  const wstaw = ({ t, line }) => {
+    const out = [], w = x => ({ t: x, line, src: t }), dod = (...x) => { if (out.length) out.push(w('+')); out.push(...x); };
+    let tekst = '', s = t.slice(2, -1), byl = false;
+    const zrzut = () => { if (tekst || byl) dod(w('"' + tekst + '"')); tekst = ''; byl = false; };
+    for (let i = 0; i < s.length; i++) {
+      if (s[i] !== '{') { tekst += s[i]; continue; }
+      let e = i + 1, q = false, d = 0, f = -1;
+      for (; e < s.length && (q || s[e] !== '}'); e++) { const z = s[e]; if (z === '"') q = !q; else if (!q) { if ('(['.includes(z)) d++; if (')]'.includes(z)) d--; if (z === ':' && !d && f < 0) f = e; } }
+      if (tekst || byl) zrzut();
+      const x = tok(s.slice(i + 1, f < 0 ? e : f)).map(y => ({ ...y, line }));
+      let g = 0; const oper = x.some(y => { if ('(['.includes(y.t)) g++; if (')]'.includes(y.t)) g--; return !g && /^([-+?]|&&|\|\||[=!<>]=?)$/.test(y.t); });
+      const z = oper ? [w('('), ...x, w(')')] : x;
+      dod(...z, ...(f < 0 ? [] : [w('.'), w('ToString'), w('('), w('"' + s.slice(f + 1, e) + '"'), w(')')]));
+      byl = true; i = e;
+    }
+    if (tekst || !out.length) { byl = false; dod(w('"' + tekst + '"')); }
+    return out;
+  };
+  const OTW = { '(': 1, '[': 1, '{': 1 }, ZAM = { ')': 1, ']': 1, '}': 1 };
+  // indeks za końcem instrukcji C# zaczynającej się w s
+  const instr = (a, s) => {
+    if (a[s]?.t === '{') { const e = match(a, s); return e < 0 ? a.length : e + 1; }
+    if (/^(if|while|for|foreach)$/.test(a[s]?.t) && a[s + 1]?.t === '(') {
+      const p = match(a, s + 1); if (p < 0) return a.length;
+      const e = instr(a, p + 1); return a[s].t === 'if' && a[e]?.t === 'else' ? instr(a, e + 1) : e;
+    }
+    let d = 0, k = s; for (; k < a.length; k++) { if (OTW[a[k].t]) d++; else if (ZAM[a[k].t] && --d < 0) return k; else if (!d && a[k].t === ';') return k + 1; } return k;
+  };
   const canonCs = a => {
+    for (let i = 0; i < a.length; i++) if (a[i].t.startsWith('$"')) a.splice(i, 1, ...wstaw(a[i]));
     for (let i = 0; i < a.length; i++) {
-      if (is(a, i, 'this', '.') && a[i - 1]?.t !== '.') a.splice(i, 2);
+      if (a[i].t === 'private' && a[i + 1] && a[i + 1].t !== 'set') a.splice(i, 1); // brak słowa też oznacza private
+      if (is(a, i, 'Convert', '.') && /^To(Int32|Double)$/.test(a[i + 2]?.t)) a.splice(i, 3, { ...a[i], t: a[i + 2].t === 'ToDouble' ? 'double' : 'int', src: 'Convert' }, a[i + 1], { ...a[i + 2], t: 'Parse', src: a[i + 2].t });
+      if (/^string$/i.test(a[i]?.t) && is(a, i + 1, '.', 'Empty')) a.splice(i, 3, { ...a[i], t: '""' });
+      if (a[i]?.t === 'string' && is(a, i + 1, '?') && /^[A-Za-z_]/.test(a[i + 2]?.t)) a.splice(i + 1, 1);
+      if (a[i]?.t === ')' && is(a, i + 1, '!')) a.splice(i + 1, 1);
+      if (a[i]?.t === 'var' && is(a, i + 2, '=')) {
+        const x = a[i + 3]?.t || '', typ = /^(int|double)$/.test(x) && is(a, i + 4, '.', 'Parse') ? x : is(a, i + 3, 'Console', '.', 'ReadLine') || (x[0] === '"' && is(a, i + 4, ';')) ? 'string' : is(a, i + 4, ';') ? (/^\d+$/.test(x) ? 'int' : /^\d*\.\d+$/.test(x) ? 'double' : /^(true|false)$/.test(x) ? 'bool' : '') : '';
+        if (typ) a[i] = { ...a[i], t: typ, src: 'var' };
+      }
+    }
+    for (let i = 0; i < a.length; i++) {
+      // this.x = x musi zostać, bo samo x = x nic nie robi
+      if (is(a, i, 'this', '.') && a[i - 1]?.t !== '.' && !(a[i + 3]?.t === '=' && a[i + 4]?.t === a[i + 2]?.t && a[i + 5]?.t === ';')) a.splice(i, 2);
       if (a[i]?.t === 'String') a[i] = { ...a[i], t: 'string', src: 'String' };
       if (is(a, i, 'is', 'not', 'null')) a.splice(i, 2, { t: '!=', line: a[i].line, src: 'is not' });
+      if (is(a, i, 'is', 'null')) a[i] = { ...a[i], t: '==', src: 'is' };
+      if (is(a, i, 'return', '(')) { const e = match(a, i + 1); if (e > 0 && a[e + 1]?.t === ';') { a.splice(e, 1); a.splice(i + 1, 1); } }
     }
+    // if, else i pętle bez klamer
+    for (let i = 0; i < a.length; i++) {
+      let s = a[i].t === 'else' ? i + 1 : -1;
+      if (/^(if|while|for|foreach)$/.test(a[i].t) && a[i + 1]?.t === '(') { const e = match(a, i + 1); if (e > 0) s = e + 1; }
+      if (s < 0 || !a[s] || /^[{;]$/.test(a[s].t) || (a[i].t === 'else' && a[s].t === 'if')) continue;
+      const e = instr(a, s); a.splice(e, 0, { t: '}', line: a[e - 1].line }); a.splice(s, 0, { t: '{', line: a[s].line });
+    }
+    // x = x + 2 → x += 2, x += 1 i ++x → x++
+    const pocz = i => i < 0 || /^[;{})]$/.test(a[i].t);
+    for (let i = 0; i < a.length; i++) {
+      if (!pocz(i - 1)) continue;
+      if (/^(\+\+|--)$/.test(a[i].t)) { let e = i + 1; while (a[e] && !/^[;)]$/.test(a[e].t)) e++; const [z] = a.splice(i, 1); a.splice(e - 1, 0, z); continue; }
+      let e = i; while (a[e] && !/^[;{}=]$/.test(a[e].t)) e++;
+      const n = e - i; if (!n || a[e]?.t !== '=' || !a.slice(i, e).every((x, k) => a[e + 1 + k]?.t === x.t)) continue;
+      const op = a[e + 1 + n], r = a.slice(e + n + 2, instr(a, i));
+      if (!op || !/^[-+*/]$/.test(op.t) || (op.t === '-' && r.some(x => /^[-+]$/.test(x.t))) || (/^[*/]$/.test(op.t) && r.some(x => /^[-+*/%]$/.test(x.t)))) continue;
+      a.splice(e, n + 2, ...(/[-+]/.test(op.t) ? [{ ...op, t: op.t + '=' }] : [op, { ...op, t: '=' }]));
+    }
+    for (let i = 1; i < a.length; i++) if (/^[-+]=$/.test(a[i].t) && a[i + 1]?.t === '1' && /^[;)]$/.test(a[i + 2]?.t || ';')) a.splice(i, 2, { ...a[i], t: a[i].t[0].repeat(2) });
     for (let i = 0; i < a.length; i++) {
       if (!is(a, i + 1, '=', 'new')) continue;
       if (a[i + 3]?.t === '(') { // Typ x = new() → Typ x = new Typ()
@@ -70,6 +133,7 @@ const Kod = (() => {
     // if/else/while bez klamer → z klamrami
     for (let i = 0; i < a.length; i++) {
       let s = -1;
+      if (cs) break;
       if (/^(if|while)$/.test(a[i].t) && a[i + 1]?.t === '(') { const e = match(a, i + 1); if (e > 0) s = e + 1; }
       if (a[i].t === 'else') s = i + 1;
       if (s > 0 && a[s] && a[s].t !== '{' && a[s].t !== 'if') { let e = s; while (a[e] && a[e].t !== ';') e++; if (a[e]) { a.splice(e + 1, 0, { t: '}', line: a[e].line }); a.splice(s, 0, { t: '{', line: a[s].line }); } }

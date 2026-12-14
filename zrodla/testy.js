@@ -1,5 +1,6 @@
 // node testy.js – sprawdza mechanizm oceniania odpowiedzi
-const Kod = require('./sprawdzanie'), P = require('./parse'), all = [P(), P(__dirname + '/tresc-wpf'), P(__dirname + '/tresc-web')].flat().flatMap(s => s.ex);
+let KON;
+const Kod = require('./sprawdzanie'), P = require('./parse'), all = [P(), P(__dirname + '/tresc-wpf'), P(__dirname + '/tresc-web'), KON = P(__dirname + '/tresc-konsola')].flat().flatMap(s => s.ex);
 let bad = 0, n = 0; const t = (nazwa, odp, ex, ok) => { n++; const r = Kod.sprawdz(odp, ex); if (!!r.ok !== ok) { bad++; console.log('ŹLE', ex.id, nazwa, JSON.stringify(r)); } };
 for (const e of all) {
   for (const s of [e.sol, ...e.alt]) { t('wzór', s, e, true); t('ściśnięte', s.replace(/\n\s*/g, ' '), e, true); }
@@ -45,7 +46,7 @@ A.push(
  ['Przycisk z napisem', '<Button x:Name="btnZapisz">Zapisz</Button>', true],
  ['Przycisk z napisem', '<Button x:Name="btnZapisz" Text="Zapisz" />', false],
  ['Suwak koloru', 'Value="255" Maximum="255" Minimum="0"', true]);
-const W = [];
+const W = [], WEB = P(__dirname + '/tresc-web').flatMap(s => s.ex);
 W.push(
  ['Dodaj Bootstrap', 'npm i bootstrap', true], ['Dodaj Bootstrap', 'npm install --save bootstrap', false], ['Dodaj Bootstrap', 'npm install bootstrap --save', true],
  ['Funkcja strzałkowa', 'const brutto = (n) => { return n * 1.23 }', true],
@@ -91,6 +92,22 @@ W.push(
  ['Tylko dla zalogowanych', 'if (!req.session.osoba) return res.sendStatus(401);\nnext();', true],
  ['Tylko dla zalogowanych', 'next();', false],
  ['Test pustego koszyka', "test('pusty koszyk', function () {\n assert.equal(policzSume([]), 0)\n})", true], ['Sprawdź wynik', 'assert.equal(podwoj(4), 4);', false]);
-for (const [k, o, ok] of W) t(o.slice(0, 50), o, all.findLast(e => e.title === k), ok);
+const K = [
+ ['Zmienna w tekście', 'Console.WriteLine("Suma: " + suma);', true], ['Zmienna w tekście', 'Console.WriteLine("Suma: {suma}");', false], ['Zmienna w tekście', 'Console.WriteLine($"Suma:{suma}");', false],
+ ['Wczytaj liczbę', 'int ile = Convert.ToInt32(Console.ReadLine());', true], ['Wczytaj liczbę', 'var ile = int.Parse(Console.ReadLine()!);', true], ['Wczytaj liczbę', 'int ile = Console.ReadLine();', false],
+ ['Wczytaj imię', 'string? imie = Console.ReadLine();', true], ['Dwa miejsca po przecinku', 'Console.WriteLine(cena.ToString("F2"));', true], ['Średnia z ułamkiem', 'double srednia = suma / ile;', false],
+ ['Dzielenie przez zero', 'if (b == 0) Console.WriteLine("Nie dziel przez 0");', true], ['Dzielenie przez zero', 'if (b = 0) Console.WriteLine("Nie dziel przez 0");', false],
+ ['Od 1 do 10', 'for (int i = 1; i <= 10; ++i)\n  Console.WriteLine($"{i}");', true], ['Od 1 do 10', 'for (int i = 0; i <= 10; i++) Console.WriteLine(i);', false],
+ ['Suma cyfr', 'suma = suma + liczba % 10;\nliczba = liczba / 10;', true], ['Suma cyfr', 'liczba /= 10;\nsuma += liczba % 10;', false],
+ ['Indeks i wartość', 'Console.WriteLine(i + ": " + tab[i]);', true], ['Suma tablicy', 'suma = x;', false], ['Suma tablicy', 'suma = suma + x;', true],
+ ['Zlicz słowa', 'if (ile.ContainsKey(slowo)) ile[slowo] = ile[slowo] + 1; else ile[slowo] = 1;', true], ['Zlicz słowa', 'if (ile.ContainsKey(slowo)) ile[slowo] += 1; else ile[slowo] = 1;', true],
+ ['Metoda bez wyniku', 'public static void Powitaj(string imie) { Console.WriteLine($"Cześć {imie}"); }', true], ['Metoda z wynikiem', 'public static int Suma(int a, int b) { return (a + b); }', true], ['Metoda z wynikiem', 'public static void Suma(int a, int b) { return a + b; }', false],
+ ['Konstruktor z parametrami', 'public Osoba(int id, string imie) { id = id; imie = imie; }', false], ['Konstruktor z parametrami', 'public void Osoba(int id, string imie) { this.id = id; this.imie = imie; }', false],
+ ['Konstruktor kopiujący', 'public Osoba(Osoba wzor)\n{\nthis.id = wzor.id;\nthis.imie = wzor.imie;\n}', true], ['Prywatne pola', 'public int id;\nprivate string imie;', false], ['Setter', 'public void SetTytul(string nowy) { this.tytul = nowy; }', true],
+ ['Euklides z odejmowaniem', 'if (a > b) a -= b; else b -= a;', true], ['Szukaj po kolei', 'if (tab[i] == szukana) return i;', true], ['Szukaj po kolei', 'if (tab[i] == szukana) return tab[i];', false],
+ ['Zamień sąsiadów', 'tab[j] = tab[j + 1];\ntab[j + 1] = tab[j];', false], ['Szablon klasy', 'class Pudelko<T> { public int zawartosc; }', false], ['Nadpisz metodę', 'public virtual void DajGlos() { Console.WriteLine("Miau"); }', false],
+ ['Zgłoś wyjątek', 'if (wiek < 0) throw new ArgumentException("Zły wiek");', true], ['Utwórz obiekt', 'Osoba ola = new(1, "Ola");', true], ['Utwórz obiekt', 'var ola = new Osoba(1, "Ola");', true], ['Test klasy', 'film.Inkrementuj();\nConsole.WriteLine($"Po: {film.GetWypozyczenia()}");', true]];
+for (const [k, o, ok] of K) t(o.slice(0, 50), o, KON.flatMap(s => s.ex).find(e => e.title === k), ok);
+for (const [k, o, ok] of W) t(o.slice(0, 50), o, WEB.findLast(e => e.title === k), ok);
 for (const [k, o, ok] of A) t(o.slice(0, 50), o, by(k), ok);
 console.log(`testy: ${n}, błędy: ${bad}`); process.exitCode = bad ? 1 : 0;

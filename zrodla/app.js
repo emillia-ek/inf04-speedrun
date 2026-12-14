@@ -1,7 +1,7 @@
 {
 const { esc, col, sprawdz } = Kod, $ = (s, e = document) => e.querySelector(s), $$ = (s, e = document) => [...e.querySelectorAll(s)];
 const main = $('#main'), POZ = ['', 'łatwe', 'średnie', 'trudne'];
-// aktywna ścieżka nauki: mobilne, desktop albo webowe
+// aktywna ścieżka nauki: mobilne, desktop, webowe albo konsola
 let T = '', B = '', D, ALL, QUIZ, TEMATY, SCIAGA, st;
 const czytaj = t => { let x = { done: {}, kod: {}, zap: {} }; try { x = { ...x, ...JSON.parse(localStorage.getItem(SCIEZKI[t].klucz)) }; } catch {} return x; };
 function ustaw(t) { T = t; B = '#/' + t; ({ D, QUIZ, TEMATY, SCIAGA } = SCIEZKI[t]); ALL = D.flatMap(s => s.ex); st = czytaj(t); }
@@ -90,7 +90,16 @@ const kosc = n => { const P = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8]
 const OBRAZ = {
   mobilne: () => `<div class="tel"><div><span>Gra w kości</span><div class="kosci">${[5, 1, 2, 2, 5, 6].map(kosc).join('')}</div><u>RZUĆ</u><span>Wynik: 14</span></div></div>`,
   desktop: () => `<div class="win"><div class="belka">Kolory<span><i></i><i></i><i></i></span></div><div class="wn"><div class="suw">${[['R', 86], ['G', 88], ['B', 13]].map(([l, p]) => `<p>${l}<i style="--p:${p}%"></i></p>`).join('')}</div><div class="prob">218, 225, 34</div><u>Pobierz</u></div></div>`,
-  webowe: () => `<div class="win www"><div class="belka"><em>localhost:3000</em><span><i></i><i></i><i></i></span></div><div class="wn"><strong>Galeria</strong><div class="prz"><span class="on">Kwiaty</span><span>Auta</span></div><div class="foto">${[12, 35, 8].map((n, i) => `<div><svg viewBox="0 0 60 44" aria-hidden="true"><rect width="60" height="44" fill="${['#dae122', '#dcddde', '#1f1f20'][i]}"/>${[0, 72, 144, 216, 288].map(k => `<ellipse cx="30" cy="14" rx="5" ry="8" fill="${['#1f1f20', '#8052f0', '#dae122'][i]}" transform="rotate(${k} 30 22)"/>`).join('')}<circle cx="30" cy="22" r="4" fill="#fff"/></svg><b>Pobrań: ${n}</b></div>`).join('')}</div><u>Pobierz</u></div></div>`
+  webowe: () => `<div class="win www"><div class="belka"><em>localhost:3000</em><span><i></i><i></i><i></i></span></div><div class="wn"><strong>Galeria</strong><div class="prz"><span class="on">Kwiaty</span><span>Auta</span></div><div class="foto">${[12, 35, 8].map((n, i) => `<div><svg viewBox="0 0 60 44" aria-hidden="true"><rect width="60" height="44" fill="${['#dae122', '#dcddde', '#1f1f20'][i]}"/>${[0, 72, 144, 216, 288].map(k => `<ellipse cx="30" cy="14" rx="5" ry="8" fill="${['#1f1f20', '#8052f0', '#dae122'][i]}" transform="rotate(${k} 30 22)"/>`).join('')}<circle cx="30" cy="22" r="4" fill="#fff"/></svg><b>Pobrań: ${n}</b></div>`).join('')}</div><u>Pobierz</u></div></div>`,
+  konsola: () => `<div class="win kon"><div class="belka">Konsola<span><i></i><i></i><i></i></span></div><pre>Podaj numer programu: <b>7</b>
+Program został ustawiony
+
+Odkurzacz włączono
+Odkurzacz wyładował się
+Odkurzacz wyłączono
+<i></i>
+
+</pre></div>`
 };
 const V = {
   wybor(info = '') {

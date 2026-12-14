@@ -29,7 +29,9 @@ const SCIEZKI = {
     D: dzialy('tresc-wpf'), ...require('./powtorka-wpf'), ...require('./pytania-wpf') },
   // nowe ścieżki zawsze na końcu, wtedy stare kody postępu dalej działają
   webowe: { klucz: 'inf04-web', nazwa: 'Aplikacje webowe', tech: 'React i Node.js', tytul: 'React Node.js', naglowek: 'React Node.js', slowo: 'fetch', opis: 'Teoria i krótkie ćwiczenia z front-endu, serwera i bazy do egzaminu INF.04.',
-    D: dzialy('tresc-web'), ...require('./powtorka-web'), ...require('./pytania-web') }
+    D: dzialy('tresc-web'), ...require('./powtorka-web'), ...require('./pytania-web') },
+  konsola: { klucz: 'inf04-konsola', nazwa: 'Aplikacje konsolowe', tech: 'C# w Visual Studio', tytul: 'Konsola C#', naglowek: 'Konsola C#', slowo: 'sortowanie', opis: 'Teoria i krótkie ćwiczenia z C#, algorytmów i klas do egzaminu INF.04.',
+    D: dzialy('tresc-konsola'), ...require('./powtorka-konsola'), ...require('./pytania-konsola') }
 };
 for (const [k, p] of Object.entries(require('./powiazania'))) {
   const { D, QUIZ } = SCIEZKI[k], jest = new Set(D.flatMap(s => s.topics.map(t => t.id))), teo = t => { if (!jest.has(t)) throw Error(`${k}: nie ma tematu ${t}`); return t; };
@@ -38,10 +40,10 @@ for (const [k, p] of Object.entries(require('./powiazania'))) {
 }
 // Kody postępu zależą od kolejności ćwiczeń i pytań. Po jej zmianie trzeba dodać w app.js obsługę starych kodów i poprawić ten odcisk.
 const odciskZ = S => require('crypto').createHash('sha1').update(JSON.stringify(S.map(s => [s.D.map(d => d.ex.map(e => e.id + e.title)), s.QUIZ.map(q => q.nr)]))).digest('hex').slice(0, 10), S = Object.values(SCIEZKI), odcisk = odciskZ(S);
-if (odciskZ(S.slice(0, 2)) !== 'a47115721b' || odcisk !== 'a6597cca14') throw Error('Zmieniła się lista ćwiczeń lub pytań: stare kody postępu przestaną pasować. Nowy odcisk: ' + odcisk);
+if (odciskZ(S.slice(0, 3)) !== 'a6597cca14' || odcisk !== '0cf6795d65') throw Error('Zmieniła się lista ćwiczeń lub pytań: stare kody postępu przestaną pasować. Nowy odcisk: ' + odcisk);
 const json = JSON.stringify(SCIEZKI).replace(/</g, '\\u003c');
 const burst = (n, R, q) => Array.from({ length: n * 2 }, (_, i) => { const a = Math.PI * i / n, k = i % 2 ? q : R; return (50 + k * Math.sin(a)).toFixed(1) + ',' + (50 - k * Math.cos(a)).toFixed(1); }).join(' ');
-const html = r('szablon.html').replace('/*CSS*/', () => r('style.css')).replace('{{BURST}}', burst(24, 50, 37)).replace('{{MINI}}', burst(11, 50, 36))
+const html = r('szablon.html').replace('{{IKONA}}', 'data:image/svg+xml,' + encodeURIComponent(r('ikona.svg').trim())).replace('/*CSS*/', () => r('style.css')).replace('{{BURST}}', burst(24, 50, 37)).replace('{{MINI}}', burst(11, 50, 36))
   .replace('/*JS*/', () => [r('sprawdzanie.js'), `const SCIEZKI = ${json};`, r('app.js')].join('\n').replace(/<\/script/g, '<\\/script'));
 fs.writeFileSync(path.join(__dirname, '../index.html'), html);
 console.log('index.html', Math.round(html.length / 1024) + ' KB', Object.values(SCIEZKI).map(x => x.D.map(s => s.topics.length + '/' + s.ex.length).join(' ') + ' quiz ' + x.QUIZ.length).join(' | '));
