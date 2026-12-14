@@ -5,9 +5,10 @@
 <title>INF.04 Aplikacje</title>
 <meta name="claude:search" content="Strona do nauki aplikacji mobilnych (Android Studio, Java), desktopowych (WPF, C#), webowych (React, Node.js) i konsolowych (C#) przed egzaminem INF.04. Na wejściu wybór ścieżki, w każdej osiem działów z teorią i ćwiczeniami na dopisanie brakujących linii kodu, quiz z zapisywaniem pytań i ściąga. Jasnoszare tło, grafit, limonka i fiolet, szeroka gruba typografia.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="icon" href="favicon.png" sizes="32x32" type="image/png">
-<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20100%20100%22%3E%3Cpolygon%20fill%3D%22%238656f5%22%20points%3D%2250.0%2C0.0%2060.6%2C10.4%2075.0%2C6.7%2079.0%2C21.0%2093.3%2C25.0%2089.6%2C39.4%20100.0%2C50.0%2089.6%2C60.6%2093.3%2C75.0%2079.0%2C79.0%2075.0%2C93.3%2060.6%2C89.6%2050.0%2C100.0%2039.4%2C89.6%2025.0%2C93.3%2021.0%2C79.0%206.7%2C75.0%2010.4%2C60.6%200.0%2C50.0%2010.4%2C39.4%206.7%2C25.0%2021.0%2C21.0%2025.0%2C6.7%2039.4%2C10.4%22%2F%3E%3Cpath%20fill%3D%22%23fff%22%20fill-rule%3D%22evenodd%22%20d%3D%22M33%2030c11%200%2016%208%2016%2020s-5%2020-16%2020-16-8-16-20%205-20%2016-20zm0%2010c-4%200-5.5%204-5.5%2010s1.5%2010%205.5%2010%205.5-4%205.5-10-1.5-10-5.5-10zM67%2031h11v22h5v9h-5v8H67.5v-8H51v-9zM67.5%2043l-7%2010h7z%22%2F%3E%3C%2Fsvg%3E" sizes="any" type="image/svg+xml">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48" type="image/x-icon">
+<link rel="icon" href="favicon.png" sizes="96x96" type="image/png">
+<link rel="icon" href="icon-192.png" sizes="192x192" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png" sizes="180x180">
 <meta name="theme-color" content="#1f1f20">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -183,18 +184,12 @@ body{min-height:100vh;display:flex;flex-direction:column}main{flex:1;width:100%}
 .marka{display:flex;align-items:center;gap:20px}
 .tor{display:flex;gap:2px;padding:3px;border-radius:12px;background:#3a3a3c}.tor a{display:flex;align-items:center;min-height:36px;padding:0 13px;border-radius:9px;text-decoration:none;font-size:14px;font-weight:600}.tor a:hover{background:#4a4a4d}.tor a[aria-current]{background:#fff;color:var(--ink)}
 .bez nav,.bez .tor{display:none}
-.bez main{background:var(--ink)}.wyb{padding:clamp(20px,4vw,48px) 0 56px;color:#fff}.wyb h1{font-size:clamp(32px,5.4vw,68px);font-weight:900;letter-spacing:-.035em}
-.tory{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:clamp(20px,3vw,36px)}
-.tory a{--k:56px;display:flex;flex-direction:column;color:var(--ink);text-decoration:none;padding:clamp(20px,2.6vw,36px);transition:translate .15s}.tory a:hover{translate:0 -4px}
-.tory h2{font-size:clamp(22px,2.4vw,32px);font-weight:900}.tory p{margin:8px 0 14px;font-size:18px}.tory small{font-size:15px;font-weight:600;padding-right:40px}
-.ob{position:relative;height:270px;margin-bottom:24px;overflow:hidden;border-radius:14px;background:#1f1f2014}
-.ob .tel{width:200px;right:auto;left:50%;top:28px;translate:-50% 0;rotate:5deg}.ob .tel>div{padding-top:24px}
+.bez main{background:var(--ink)}
 .win{position:absolute;right:0;top:6%;width:min(390px,100%);border-radius:14px;overflow:hidden;background:#fff;color:var(--ink);rotate:4deg;border:7px solid #101011;box-shadow:-18px 22px 0 #1f1f2018;font-weight:700}
 .belka{display:flex;justify-content:space-between;align-items:center;background:#101011;color:#fff;padding:6px 12px 11px;font-size:14px}.belka span{display:flex;gap:6px}.belka i{width:11px;height:11px;border-radius:50%;background:#6d6e72}.belka i:last-child{background:var(--vio)}
 .wn{padding:22px;display:grid;gap:16px;justify-items:start}.suw{width:100%;display:grid;gap:12px}.hero .suw p,.suw p{display:flex;align-items:center;gap:14px;margin:0;font-size:15px;max-width:none}.suw i{flex:1;height:5px;border-radius:9px;background:linear-gradient(90deg,var(--ink) var(--p),#c3c4c7 var(--p));position:relative}.suw i::after{content:"";position:absolute;left:var(--p);top:50%;width:18px;height:18px;border-radius:50%;background:var(--ink);translate:-50% -50%}
 .prob{width:100%;height:84px;display:grid;place-items:center;background:#dae122;border-radius:8px;font-size:15px}.wn u{justify-self:end;text-decoration:none;background:var(--ink);color:#fff;border-radius:8px;padding:8px 22px;font-size:14px}
 .hero .win~.gw,.hero .win~b{top:56%}
-.ob .win{right:auto;left:50%;top:26px;width:min(340px,86%);translate:-50% 0;rotate:-3deg}
 /* rysunki WPF */
 .okno{border:1.5px solid var(--ink);border-radius:8px;overflow:hidden;height:270px;display:flex;flex-direction:column;background:#fff}.okno u{text-decoration:none;background:var(--ink);color:#fff;font-size:13px;font-weight:600;padding:5px 12px}.sia .uklad{display:grid;flex:1;height:auto;border-radius:0}.sia .uklad b:nth-child(4){background:#eeeff0}
 .mvvm div:first-child{background:#d3d4d6}
@@ -207,7 +202,7 @@ body{min-height:100vh;display:flex;flex-direction:column}main{flex:1;width:100%}
 .r-pan{width:min(270px,100%)}.r-pan p{display:flex;justify-content:space-between;width:100%}.r-pan p i{width:44px;height:18px;border:1px solid #85868a}
 @media(max-width:900px){.top .w{gap:8px}.marka{gap:12px}.top nav a{padding:0 10px}}
 @media(max-width:760px){.top{top:-52px}.top .w{flex-wrap:wrap;height:auto;padding-block:8px 6px;gap:6px}.marka{width:100%;justify-content:space-between;height:44px}.logo{display:block;padding-left:6px}nav{width:100%;justify-content:space-between}.bez .top{top:0}.bez .top .w{padding-bottom:8px}.tor a{min-height:38px}
-.tory{grid-template-columns:minmax(0,1fr)}.ob{height:190px;margin-bottom:18px}.hero .win{width:min(300px,94%);top:0}.hero .win~.gw,.hero .win~b{top:205px;width:96px;left:-6px}}
+.hero .win{width:min(300px,94%);top:0}.hero .win~.gw,.hero .win~b{top:205px;width:96px;left:-6px}}
 
 /* okienko z teorią, paski działów, kopia postępu */
 dialog{border:0;border-radius:var(--r);padding:0;width:min(860px,calc(100vw - 24px));max-height:min(86vh,900px);background:var(--card);color:var(--ink);overscroll-behavior:contain}dialog::backdrop{background:#101011b8}
@@ -220,7 +215,6 @@ dialog header{position:sticky;top:0;z-index:2;display:flex;justify-content:space
 @media(max-width:640px){.dol p{min-height:6em;align-content:start}.kopia #kz{width:100%;justify-content:center}.kopia p{flex-basis:100%}.kopia form{flex:1 1 100%}}
 .kopia #kinfo code{background:#3a3a3c;color:#fff;font-weight:400;user-select:all;-webkit-user-select:all;-webkit-box-decoration-break:clone;box-decoration-break:clone}
 /* ścieżka webowa */
-.tory{grid-template-columns:repeat(2,minmax(0,1fr))}
 .win.kon{background:#101011}.kon pre{margin:0;border-radius:0;padding:16px 18px 22px;background:none;color:#fff;font:600 14px/1.6 var(--mono,monospace);white-space:pre-wrap}.kon b{color:var(--lime,#dae122)}.kon pre i{display:inline-block;width:8px;height:15px;background:#fff;vertical-align:-2px}
 .belka em{font:600 12px var(--mono);background:#3a3a3c;border-radius:99px;padding:3px 14px}
 .www .wn{gap:14px}.www strong{font-size:21px;font-weight:900;line-height:1}
@@ -228,9 +222,32 @@ dialog header{position:sticky;top:0;z-index:2;display:flex;justify-content:space
 .foto{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;width:100%;font-size:11.5px;white-space:nowrap}.foto svg{display:block;width:100%;border-radius:7px;margin-bottom:5px}
 .r-opis{font-size:15px;line-height:1.5;background:#2d2d2f;border-radius:12px;padding:14px 16px;margin:0 0 18px}.r-opis code{background:#49494c;color:#fff}.r-tab{font-size:15px;margin:0 0 18px;width:auto}.r-tab th{border-color:#85868a}.r-tab td{border-color:#5b5c5f}.r-tab td,.r-tab th{padding:6px 22px 6px 0}
 .zp .r-opis{background:var(--bg)}.zp .r-opis code{background:#d3d4d6;color:var(--ink)}.zp .r-tab td{border-color:var(--line)}
-@media(max-width:900px){.tory{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:440px){.logo{padding-left:2px}.marka{gap:8px}.tor{gap:0}.tor a{padding:0 9px;font-size:13.5px}}
 @media(max-width:350px){.logo{font-size:17px}.tor a{padding:0 6px;font-size:12.5px}}
+/* pierwsza strona */
+.wyb{padding:clamp(8px,1.6vw,20px) 0 32px;color:#fff;overflow:clip}
+.wita{display:flex;align-items:center;justify-content:space-between;gap:24px}
+.wita h1{font-size:clamp(38px,7.2vw,92px);font-weight:900;line-height:.96;letter-spacing:-.04em}
+.znak{position:relative;flex:none;width:clamp(84px,13vw,168px);aspect-ratio:1;margin-right:1.5vw}.znak svg{width:100%;height:100%;fill:var(--vio);animation:krec 50s linear infinite}.znak b{position:absolute;inset:0;display:grid;place-items:center;font-size:clamp(29px,4.6vw,60px);font-weight:900;font-stretch:125%;letter-spacing:-.03em;rotate:8deg}
+@keyframes krec{to{rotate:360deg}}
+.tory{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:clamp(18px,2.4vw,32px)}
+.tory a{--k:54px;position:relative;display:flex;flex-direction:column;height:clamp(430px,calc(100vh - 400px),540px);padding:24px 22px 0;overflow:hidden;border-radius:20px;background:var(--card);color:var(--ink);text-decoration:none;clip-path:polygon(0 0,100% 0,100% calc(100% - var(--k)),calc(100% - var(--k)) 100%,0 100%);transition:translate .25s}
+.tory a:focus-visible{outline-offset:-7px;outline-color:var(--ink)}
+.tory .mobilne{background:var(--lime)}.tory .webowe{background:#7c48f2;color:#fff}.tory .konsola{background:#c3c4c7}
+.tory .webowe:focus-visible{outline-color:#fff}
+.tory h2{font-size:clamp(25px,2.45vw,31px);font-weight:900;line-height:1.02;letter-spacing:-.03em}.tory h2 span{display:block}
+.tory p{margin:10px 0 0;font-size:16px;line-height:1.35}.tory small{margin-top:4px;font-size:14px;font-weight:600}
+.tory .bar{flex:none;margin-top:10px;background:#1f1f2026}.tory .webowe .bar{background:#ffffff40}.tory .webowe .bar i{background:#fff}
+.ob{position:relative;flex:1;margin:22px -22px 0}
+.ob .tel,.ob .win{right:auto;top:8px;transition:translate .35s cubic-bezier(.2,.8,.3,1),rotate .35s cubic-bezier(.2,.8,.3,1)}
+.ob .tel{left:50%;width:212px;translate:-50% 0;rotate:6deg}.ob .tel>div{padding-top:28px}
+.ob .win{left:26px;width:330px;rotate:-5deg;top:26px;box-shadow:-14px 18px 0 #1f1f2024}
+@media(hover:hover){.tory a:hover{translate:0 -6px}.tory a:hover .tel{translate:-50% -8px;rotate:0deg}.tory a:hover .win{translate:0 -10px;rotate:-1deg}}
+.wyb .kopia{margin-top:22px;font-size:15px}
+@media(max-width:1040px){.tory{grid-template-columns:1fr 1fr}.tory a{height:400px}.tory h2{font-size:clamp(25px,3.8vw,34px)}.ob .win{width:min(380px,96%)}}
+@media(max-width:640px){.tory{grid-template-columns:minmax(0,1fr);gap:10px}.tory a{--k:34px;height:148px;padding:18px 46% 0 18px;border-radius:16px}.tory h2{font-size:clamp(18.5px,5.7vw,25px)}.tory p{margin-top:7px;font-size:14.5px}.tory small{font-size:13px;margin-top:3px}.tory .bar{height:6px;margin-top:8px}
+.ob{position:absolute;inset:0 0 0 55%;margin:0}.ob .tel{width:200px;scale:.62;transform-origin:50% 0;top:14px;left:54%}.ob .win{width:300px;left:16px;top:24px;scale:.62;transform-origin:0 0}.wita{gap:6px}.wita h1{font-size:clamp(24px,8.1vw,52px);line-height:1}.znak{margin-right:0;width:clamp(62px,20vw,120px)}.znak b{font-size:clamp(21px,7vw,42px)}}
+@media(prefers-reduced-motion:reduce){.znak svg{animation:none}}
 </style>
 </head>
 <body>
@@ -677,8 +694,9 @@ Odkurzacz wyłączono
 };
 const V = {
   wybor(info = '') {
-    main.innerHTML = `<section class="wyb"><div class="w"><h1>Czego chcesz się uczyć?</h1><div class="tory">${Object.entries(SCIEZKI).map(([k, s]) => { const E = s.D.flatMap(x => x.ex), c = czytaj(k).done, n = E.filter(e => c[e.id]).length;
-      return `<a class="cut${k === 'desktop' ? ' lime' : ''}" href="#/${k}"><div class="ob" aria-hidden="true">${OBRAZ[k]()}</div><h2>${s.nazwa}</h2><p>${s.tech}</p><small>${n ? `Zrobione ćwiczenia: ${n} z ${E.length}` : `${s.D.length} działów, ${E.length} ćwiczeń, ${s.QUIZ.length} pytań`}</small></a>`; }).join('')}</div>
+    const pyt = n => `${n} pyta${n % 10 > 1 && n % 10 < 5 && (n % 100 < 10 || n % 100 > 20) ? 'nia' : 'ń'}`;
+    main.innerHTML = `<section class="wyb"><div class="w"><div class="wita"><h1>Czego chcesz się uczyć?</h1><div class="znak" aria-hidden="true"><svg viewBox="0 0 100 100"><use href="#burst"/></svg><b>04</b></div></div><div class="tory">${Object.entries(SCIEZKI).map(([k, s]) => { const E = s.D.flatMap(x => x.ex), c = czytaj(k).done, n = E.filter(e => c[e.id]).length, [a, b] = s.nazwa.split(' ');
+      return `<a class="${k}" href="#/${k}"><h2><span>${a}</span> <span>${b}</span></h2><p>${s.tech}</p><small>${n ? `Zrobione: ${n} z ${E.length}` : `${E.length} ćwiczeń, ${pyt(s.QUIZ.length)}`}</small>${n ? `<div class="bar" aria-hidden="true"><i style="width:${n / E.length * 100}%"></i></div>` : ''}<div class="ob" aria-hidden="true">${OBRAZ[k]()}</div></a>`; }).join('')}</div>
 <div class="kopia"><p>Uczysz się też na innym urządzeniu? Skopiuj kod i wklej go tam.</p><button class="btn" id="kz" type="button">Kopiuj kod</button><form id="kf"><input id="kp" placeholder="Wklej kod" aria-label="Kod postępu" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="btn">Wczytaj</button></form><p id="kinfo" role="status">${esc(info)}</p></div></div></section>`;
     $('#kz').onclick = async () => { const k = kodPostepu(), i = $('#kinfo'); if (!k) { i.textContent = 'Nie masz jeszcze postępu do przeniesienia.'; return; }
       let t = 'Skopiowano kod'; try { await navigator.clipboard.writeText(k); } catch { t = 'Zaznacz i skopiuj ten kod'; } i.innerHTML = `${t}: <code>${k}</code>`; };

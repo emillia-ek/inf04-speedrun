@@ -43,7 +43,7 @@ const odciskZ = S => require('crypto').createHash('sha1').update(JSON.stringify(
 if (odciskZ(S.slice(0, 3)) !== 'a6597cca14' || odcisk !== '0cf6795d65') throw Error('Zmieniła się lista ćwiczeń lub pytań: stare kody postępu przestaną pasować. Nowy odcisk: ' + odcisk);
 const json = JSON.stringify(SCIEZKI).replace(/</g, '\\u003c');
 const burst = (n, R, q) => Array.from({ length: n * 2 }, (_, i) => { const a = Math.PI * i / n, k = i % 2 ? q : R; return (50 + k * Math.sin(a)).toFixed(1) + ',' + (50 - k * Math.cos(a)).toFixed(1); }).join(' ');
-const html = r('szablon.html').replace('{{IKONA}}', 'data:image/svg+xml,' + encodeURIComponent(r('ikona.svg').trim())).replace('/*CSS*/', () => r('style.css')).replace('{{BURST}}', burst(24, 50, 37)).replace('{{MINI}}', burst(11, 50, 36))
+const html = r('szablon.html').replace('/*CSS*/', () => r('style.css')).replace('{{BURST}}', burst(24, 50, 37)).replace('{{MINI}}', burst(11, 50, 36))
   .replace('/*JS*/', () => [r('sprawdzanie.js'), `const SCIEZKI = ${json};`, r('app.js')].join('\n').replace(/<\/script/g, '<\\/script'));
 fs.writeFileSync(path.join(__dirname, '../index.html'), html);
 console.log('index.html', Math.round(html.length / 1024) + ' KB', Object.values(SCIEZKI).map(x => x.D.map(s => s.topics.length + '/' + s.ex.length).join(' ') + ' quiz ' + x.QUIZ.length).join(' | '));

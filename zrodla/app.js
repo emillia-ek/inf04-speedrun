@@ -103,8 +103,9 @@ Odkurzacz wyłączono
 };
 const V = {
   wybor(info = '') {
-    main.innerHTML = `<section class="wyb"><div class="w"><h1>Czego chcesz się uczyć?</h1><div class="tory">${Object.entries(SCIEZKI).map(([k, s]) => { const E = s.D.flatMap(x => x.ex), c = czytaj(k).done, n = E.filter(e => c[e.id]).length;
-      return `<a class="cut${k === 'desktop' ? ' lime' : ''}" href="#/${k}"><div class="ob" aria-hidden="true">${OBRAZ[k]()}</div><h2>${s.nazwa}</h2><p>${s.tech}</p><small>${n ? `Zrobione ćwiczenia: ${n} z ${E.length}` : `${s.D.length} działów, ${E.length} ćwiczeń, ${s.QUIZ.length} pytań`}</small></a>`; }).join('')}</div>
+    const pyt = n => `${n} pyta${n % 10 > 1 && n % 10 < 5 && (n % 100 < 10 || n % 100 > 20) ? 'nia' : 'ń'}`;
+    main.innerHTML = `<section class="wyb"><div class="w"><div class="wita"><h1>Czego chcesz się uczyć?</h1><div class="znak" aria-hidden="true"><svg viewBox="0 0 100 100"><use href="#burst"/></svg><b>04</b></div></div><div class="tory">${Object.entries(SCIEZKI).map(([k, s]) => { const E = s.D.flatMap(x => x.ex), c = czytaj(k).done, n = E.filter(e => c[e.id]).length, [a, b] = s.nazwa.split(' ');
+      return `<a class="${k}" href="#/${k}"><h2><span>${a}</span> <span>${b}</span></h2><p>${s.tech}</p><small>${n ? `Zrobione: ${n} z ${E.length}` : `${E.length} ćwiczeń, ${pyt(s.QUIZ.length)}`}</small>${n ? `<div class="bar" aria-hidden="true"><i style="width:${n / E.length * 100}%"></i></div>` : ''}<div class="ob" aria-hidden="true">${OBRAZ[k]()}</div></a>`; }).join('')}</div>
 <div class="kopia"><p>Uczysz się też na innym urządzeniu? Skopiuj kod i wklej go tam.</p><button class="btn" id="kz" type="button">Kopiuj kod</button><form id="kf"><input id="kp" placeholder="Wklej kod" aria-label="Kod postępu" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="btn">Wczytaj</button></form><p id="kinfo" role="status">${esc(info)}</p></div></div></section>`;
     $('#kz').onclick = async () => { const k = kodPostepu(), i = $('#kinfo'); if (!k) { i.textContent = 'Nie masz jeszcze postępu do przeniesienia.'; return; }
       let t = 'Skopiowano kod'; try { await navigator.clipboard.writeText(k); } catch { t = 'Zaznacz i skopiuj ten kod'; } i.innerHTML = `${t}: <code>${k}</code>`; };
