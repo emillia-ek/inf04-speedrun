@@ -1,7 +1,7 @@
 {
 const { esc, col, sprawdz } = Kod, $ = (s, e = document) => e.querySelector(s), $$ = (s, e = document) => [...e.querySelectorAll(s)];
 const main = $('#main'), POZ = ['', 'łatwe', 'średnie', 'trudne'];
-// aktywna ścieżka nauki: mobilne albo desktop
+// aktywna ścieżka nauki: mobilne, desktop albo webowe
 let T = '', B = '', D, ALL, QUIZ, TEMATY, SCIAGA, st;
 const czytaj = t => { let x = { done: {}, kod: {}, zap: {} }; try { x = { ...x, ...JSON.parse(localStorage.getItem(SCIEZKI[t].klucz)) }; } catch {} return x; };
 function ustaw(t) { T = t; B = '#/' + t; ({ D, QUIZ, TEMATY, SCIAGA } = SCIEZKI[t]); ALL = D.flatMap(s => s.ex); st = czytaj(t); }
@@ -89,7 +89,8 @@ function wczytajKod(tekst) {
 const kosc = n => { const P = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] }[n]; return `<svg viewBox="0 0 60 60" aria-hidden="true"><rect x="1" y="1" width="58" height="58" rx="13" fill="${n === 5 || n === 2 ? '#dae122' : '#dcddde'}"/>${P.map(i => `<circle cx="${15 + i % 3 * 15}" cy="${15 + (i / 3 | 0) * 15}" r="5" fill="#1f1f20"/>`).join('')}</svg>`; };
 const OBRAZ = {
   mobilne: () => `<div class="tel"><div><span>Gra w kości</span><div class="kosci">${[5, 1, 2, 2, 5, 6].map(kosc).join('')}</div><u>RZUĆ</u><span>Wynik: 14</span></div></div>`,
-  desktop: () => `<div class="win"><div class="belka">Kolory<span><i></i><i></i><i></i></span></div><div class="wn"><div class="suw">${[['R', 86], ['G', 88], ['B', 13]].map(([l, p]) => `<p>${l}<i style="--p:${p}%"></i></p>`).join('')}</div><div class="prob">218, 225, 34</div><u>Pobierz</u></div></div>`
+  desktop: () => `<div class="win"><div class="belka">Kolory<span><i></i><i></i><i></i></span></div><div class="wn"><div class="suw">${[['R', 86], ['G', 88], ['B', 13]].map(([l, p]) => `<p>${l}<i style="--p:${p}%"></i></p>`).join('')}</div><div class="prob">218, 225, 34</div><u>Pobierz</u></div></div>`,
+  webowe: () => `<div class="win www"><div class="belka"><em>localhost:3000</em><span><i></i><i></i><i></i></span></div><div class="wn"><strong>Galeria</strong><div class="prz"><span class="on">Kwiaty</span><span>Auta</span></div><div class="foto">${[12, 35, 8].map((n, i) => `<div><svg viewBox="0 0 60 44" aria-hidden="true"><rect width="60" height="44" fill="${['#dae122', '#dcddde', '#1f1f20'][i]}"/>${[0, 72, 144, 216, 288].map(k => `<ellipse cx="30" cy="14" rx="5" ry="8" fill="${['#1f1f20', '#8052f0', '#dae122'][i]}" transform="rotate(${k} 30 22)"/>`).join('')}<circle cx="30" cy="22" r="4" fill="#fff"/></svg><b>Pobrań: ${n}</b></div>`).join('')}</div><u>Pobierz</u></div></div>`
 };
 const V = {
   wybor(info = '') {
@@ -110,7 +111,7 @@ const V = {
   dzial(nr, cel) {
     const s = D[nr - 1]; if (!s) return V.start();
     const p = D[nr - 2], n = D[nr], pierwsze = s.ex.find(e => !st.done[e.id]);
-    main.innerHTML = `<div class="w dzial"><div class="pion" aria-hidden="true">${esc(s.title)}</div><div><header class="glowa cut lime"><h1>${s.nr}. ${esc(s.title)}</h1><p>${esc(s.desc)}</p><div class="pigulki"><a href="${B}/dzial/${nr}/teoria">Teoria</a><a href="${B}/dzial/${nr}/zadania">Ćwiczenia: <span data-licz="${nr}" style="margin-left:.3em"></span></a></div></header>
+    main.innerHTML = `<div class="w dzial"><div class="pion" aria-hidden="true" style="--n:${s.title.length}">${esc(s.title)}</div><div><header class="glowa cut lime"><h1>${s.nr}. ${esc(s.title)}</h1><p>${esc(s.desc)}</p><div class="pigulki"><a href="${B}/dzial/${nr}/teoria">Teoria</a><a href="${B}/dzial/${nr}/zadania">Ćwiczenia: <span data-licz="${nr}" style="margin-left:.3em"></span></a></div></header>
 <h2 class="sek" id="teoria">Teoria</h2>${s.topics.map(t => temat(t)).join('')}
 <h2 class="sek" id="zadania">Ćwiczenia</h2>${s.ex.map(e => cw(e, cel ? cel === e.id.replace('.', '-') : e === pierwsze)).join('')}
 <div class="dalej">${p ? `<a class="btn" href="${B}/dzial/${nr - 1}">← ${esc(p.title)}</a>` : '<span></span>'}${n ? `<a class="btn on" href="${B}/dzial/${+nr + 1}">${esc(n.title)} →</a>` : `<a class="btn on" href="${B}/powtorka">Powtórka →</a>`}</div></div></div>`;
@@ -118,11 +119,11 @@ const V = {
     return cel && (document.getElementById(cel) || document.getElementById('z' + cel));
   },
   teoria(cel) {
-    main.innerHTML = `<div class="w str"><h1 class="tyt">Cała teoria</h1><p>Wszystkie tematy w kolejności działów. Wpisz słowo, np. Toast, żeby znaleźć właściwy fragment.</p><div class="teo"><div class="spis"><input id="szukaj" type="search" placeholder="Szukaj w teorii" aria-label="Szukaj w teorii"><div>${D.map(s => `<details data-s="${s.nr}"><summary>${s.nr}. ${esc(s.title)}</summary><div>${s.topics.map(t => `<a data-t="${t.id}" href="${B}/teoria/t${t.id}">${esc(t.title)}</a>`).join('')}</div></details>`).join('')}</div></div>
+    main.innerHTML = `<div class="w str"><h1 class="tyt">Cała teoria</h1><p>Wszystkie tematy w kolejności działów. Wpisz słowo, np. ${SCIEZKI[T].slowo}, żeby znaleźć właściwy fragment.</p><div class="teo"><div class="spis"><input id="szukaj" type="search" placeholder="Szukaj w teorii" aria-label="Szukaj w teorii"><div>${D.map(s => `<details data-s="${s.nr}"><summary>${s.nr}. ${esc(s.title)}</summary><div>${s.topics.map(t => `<a data-t="${t.id}" href="${B}/teoria/t${t.id}">${esc(t.title)}</a>`).join('')}</div></details>`).join('')}</div></div>
 <div id="tresc">${D.map(s => `<section data-s="${s.nr}"><h2 class="sek">${s.nr}. ${esc(s.title)}</h2>${s.topics.map(t => temat(t)).join('')}</section>`).join('')}<p id="brak" hidden>Nic nie znaleziono. Spróbuj krótszego słowa.</p></div></div></div>`;
-    const T = $$('.temat').map(x => [x, x.textContent.toLowerCase()]);
+    const tem = $$('.temat').map(x => [x, x.textContent.toLowerCase()]);
     $('#szukaj').oninput = k => { const q = k.target.value.trim().toLowerCase(); let jest = 0;
-      T.forEach(([x, t]) => { const ok = t.includes(q); x.hidden = !ok; jest += ok; $(`[data-t="${x.id.slice(1)}"]`).hidden = !ok; });
+      tem.forEach(([x, t]) => { const ok = t.includes(q); x.hidden = !ok; jest += ok; $(`[data-t="${x.id.slice(1)}"]`).hidden = !ok; });
       $$('[data-s]').forEach(s => { s.hidden = !$$(s.tagName === 'DETAILS' ? 'a' : '.temat', s).some(x => !x.hidden); if (s.tagName === 'DETAILS') s.open = !!q; }); $('#brak').hidden = !!jest; };
     const x = cel && document.getElementById(cel); if (x) $(`details[data-s="${dzial(cel.slice(1)).nr}"]`).open = true; else $('.spis details').open = true;
     return x;

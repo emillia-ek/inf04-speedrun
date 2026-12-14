@@ -1,9 +1,9 @@
 // node testy.js – sprawdza mechanizm oceniania odpowiedzi
-const Kod = require('./sprawdzanie'), P = require('./parse'), all = [P(), P(__dirname + '/tresc-wpf')].flat().flatMap(s => s.ex);
+const Kod = require('./sprawdzanie'), P = require('./parse'), all = [P(), P(__dirname + '/tresc-wpf'), P(__dirname + '/tresc-web')].flat().flatMap(s => s.ex);
 let bad = 0, n = 0; const t = (nazwa, odp, ex, ok) => { n++; const r = Kod.sprawdz(odp, ex); if (!!r.ok !== ok) { bad++; console.log('ŹLE', ex.id, nazwa, JSON.stringify(r)); } };
 for (const e of all) {
   for (const s of [e.sol, ...e.alt]) { t('wzór', s, e, true); t('ściśnięte', s.replace(/\n\s*/g, ' '), e, true); }
-  t('bez końcówki', e.sol.slice(0, -1), e, false); t('wielkie litery', e.sol.toUpperCase(), e, false); t('puste', ' ', e, false); t('sam pre', e.hint, e, false);
+  t('bez końcówki', e.sol.replace(/;$/, x => /^(js|jsx|ts|sql)$/.test(e.lang) ? '' : x).slice(0, -1), e, false); if (e.lang !== 'sql' && /[a-z]/i.test(e.sol)) t('wielkie litery', e.sol.toUpperCase(), e, false); t('puste', ' ', e, false); t('sam pre', e.hint, e, false);
 }
 const by = s => all.find(e => e.title === s), A = [
  ['Obsłuż kliknięcie', 'btnPowitaj.setOnClickListener(new View.OnClickListener() {\n @Override\n public void onClick(View view) {\n tvWynik.setText("Kliknięto");\n }\n});', true],
@@ -45,5 +45,52 @@ A.push(
  ['Przycisk z napisem', '<Button x:Name="btnZapisz">Zapisz</Button>', true],
  ['Przycisk z napisem', '<Button x:Name="btnZapisz" Text="Zapisz" />', false],
  ['Suwak koloru', 'Value="255" Maximum="255" Minimum="0"', true]);
+const W = [];
+W.push(
+ ['Dodaj Bootstrap', 'npm i bootstrap', true], ['Dodaj Bootstrap', 'npm install --save bootstrap', false], ['Dodaj Bootstrap', 'npm install bootstrap --save', true],
+ ['Funkcja strzałkowa', 'const brutto = (n) => { return n * 1.23 }', true],
+ ['Funkcja strzałkowa', 'function brutto(netto) {\n  return netto * 1.23;\n}', true],
+ ['Funkcja strzałkowa', 'const brutto = netto => { netto * 1.23 }', false],
+ ['Tylko kwiaty', 'let kwiaty = galeria.filter((zdjecie) => zdjecie.category == 1)', true],
+ ['Tylko kwiaty', 'const kwiaty = galeria.filter(z => z.category = 1);', false],
+ ['Tylko kwiaty', 'const kwiaty = galeria.map(z => z.category === 1);', false],
+ ['Suma koszyka', 'const suma = koszyk.reduce((a, b) => a + b.cena * b.ilosc, 0);', true],
+ ['Suma koszyka', 'const suma = koszyk.reduce((a, b) => a + b.cena, 0);', false],
+ ['Popraw na JSX', '<label htmlFor="imie" className="form-label">Imię</label>', true],
+ ['Popraw na JSX', '<label for="imie" class="form-label">Imię</label>', false],
+ ['Utwórz stan', 'const [ile, setIle] = React.useState(0)', true],
+ ['Przycisk z licznikiem', '<button onClick={() => { setIle(ile + 1); }}>\nDodaj\n</button>', true],
+ ['Przycisk z licznikiem', '<button onClick={setIle(ile + 1)}>Dodaj</button>', false],
+ ['Przełącz widoczność', 'const przelacz = () => { setWidoczne(!widoczne) }', true],
+ ['Dodaj do listy', 'setLista([...lista, nowy])', true], ['Dodaj do listy', 'lista.push(nowy)', false],
+ ['Lista numerowana', '{kursy.map((k, nr) => (\n <li key={nr}>{k}</li>\n))}', true],
+ ['Lista numerowana', '{kursy.map((k, nr) => {\n return <li key={nr}>{k}</li>;\n})}', true],
+ ['Lista numerowana', '{kursy.map((k, nr) => { <li key={nr}>{k}</li> })}', false],
+ ['Obsłuż przełącznik', 'onChange={(e) => setKwiaty(e.target.checked)} checked={kwiaty}', true],
+ ['Obsłuż przełącznik', 'onChange={e => setKwiaty(e.target.value)} checked={kwiaty}', false],
+ ['Filtr kategorii', '{galeria.filter(x => x.category === wybrana).map(y => <Zdjecie dane={y} key={y.id}></Zdjecie>)}', true],
+ ['Licznik pobrań', 'setGaleria(galeria.map(x => { return x.id === id ? { ...x, downloads: x.downloads + 1 } : x; }));', true],
+ ['Licznik pobrań', 'setGaleria(galeria.map(x => x.id === id ? { ...x, downloads: downloads + 1 } : x));', false],
+ ['Zatrzymaj przeładowanie', 'e.preventDefault()', true],
+ ['Podłącz formularz', '<form onSubmit={handleSubmit()}>', false],
+ ['Puste pole', "if (imie.trim() == '') {\n setBlad('Podaj imię')\n return\n}", true],
+ ['Pokaż błąd', '{blad && (\n<p>{blad}</p>\n)}', true],
+ ['Zielony przycisk', "<button className='btn-success btn'>Pobierz</button>", true],
+ ['Zielony przycisk', '<button class="btn btn-success">Pobierz</button>', false],
+ ['Zaokrąglony obraz', "style={{margin: '5px'}} className={'rounded'}", true],
+ ['Pobierz dane', 'fetch("/api/produkty").then(r => r.json()).then(d => { setProdukty(d); });', true],
+ ['Wyślij JSON', "method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(film),", true],
+ ['Sprawdź odpowiedź', 'if (!res.ok) {\n throw new Error("Błąd serwera");\n}', true],
+ ['Trasa GET', "app.get('/api/kursy', function (req, res) { res.json(kursy); });", true],
+ ['Trasa GET', "app.post('/api/kursy', (req, res) => res.json(kursy));", false],
+ ['Dodaj wiersz', 'insert into filmy(tytul, rodzaj) values(?, ?)', true], ['Dodaj wiersz', 'INSERT INTO filmy VALUES (?, ?)', false],
+ ['Dodaj przez Prismę', 'const film = await prisma.film.create({ data: { tytul: tytul, rok: rok } })', true], ['Dodaj przez Prismę', 'const film = prisma.film.create({ data: { tytul, rok } });', false],
+ ['Usuń przez Prismę', 'await prisma.film.delete({ where: { id: id } })', true], ['Model Produkt', 'nazwa   String\ncena    Float', true], ['Model Produkt', 'nazwa string\ncena Float', false],
+ ['Porównaj tablice', 'assert.equal(parzyste([1, 2, 3, 4]), [2, 4]);', false], ['Funkcja do testu', 'const czyPelnoletni = w => w >= 18;', true], ['Funkcja do testu', 'const czyPelnoletni = w => w > 18;', false],
+ ['Zmień cenę', 'UPDATE produkty SET cena = 20', false],
+ ['Tylko dla zalogowanych', 'if (!req.session.osoba) return res.sendStatus(401);\nnext();', true],
+ ['Tylko dla zalogowanych', 'next();', false],
+ ['Test pustego koszyka', "test('pusty koszyk', function () {\n assert.equal(policzSume([]), 0)\n})", true], ['Sprawdź wynik', 'assert.equal(podwoj(4), 4);', false]);
+for (const [k, o, ok] of W) t(o.slice(0, 50), o, all.findLast(e => e.title === k), ok);
 for (const [k, o, ok] of A) t(o.slice(0, 50), o, by(k), ok);
 console.log(`testy: ${n}, błędy: ${bad}`); process.exitCode = bad ? 1 : 0;

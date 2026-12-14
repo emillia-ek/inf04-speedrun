@@ -23,10 +23,13 @@ function md(src) {
 const dzialy = dir => require('./parse')(path.join(__dirname, dir)).map(s => ({ nr: s.nr, title: s.title, desc: s.desc, topics: s.topics.map(t => ({ id: t.id, title: t.title, html: md(t.md) })),
   ex: s.ex.map(({ env, ...e }) => ({ ...e, text: inl(e.text), hint: inl(e.hint) })) }));
 const SCIEZKI = {
-  mobilne: { klucz: 'inf04-android', nazwa: 'Aplikacje mobilne', tech: 'Android Studio i Java', tytul: 'Android Java', naglowek: 'Android Studio Java', opis: 'Teoria i krótkie ćwiczenia z pisania kodu do egzaminu INF.04.',
+  mobilne: { klucz: 'inf04-android', nazwa: 'Aplikacje mobilne', tech: 'Android Studio i Java', tytul: 'Android Java', naglowek: 'Android Studio Java', slowo: 'Toast', opis: 'Teoria i krótkie ćwiczenia z pisania kodu do egzaminu INF.04.',
     D: dzialy('tresc'), ...require('./powtorka'), ...require('./pytania') },
-  desktop: { klucz: 'inf04-wpf', nazwa: 'Aplikacje desktopowe', tech: 'WPF i C#', tytul: 'WPF C#', naglowek: 'Visual Studio WPF', opis: 'Teoria i krótkie ćwiczenia z C# i XAML do egzaminu INF.04.',
-    D: dzialy('tresc-wpf'), ...require('./powtorka-wpf'), ...require('./pytania-wpf') }
+  desktop: { klucz: 'inf04-wpf', nazwa: 'Aplikacje desktopowe', tech: 'WPF i C#', tytul: 'WPF C#', naglowek: 'Visual Studio WPF', slowo: 'Binding', opis: 'Teoria i krótkie ćwiczenia z C# i XAML do egzaminu INF.04.',
+    D: dzialy('tresc-wpf'), ...require('./powtorka-wpf'), ...require('./pytania-wpf') },
+  // nowe ścieżki zawsze na końcu, wtedy stare kody postępu dalej działają
+  webowe: { klucz: 'inf04-web', nazwa: 'Aplikacje webowe', tech: 'React i Node.js', tytul: 'React Node.js', naglowek: 'React Node.js', slowo: 'fetch', opis: 'Teoria i krótkie ćwiczenia z front-endu, serwera i bazy do egzaminu INF.04.',
+    D: dzialy('tresc-web'), ...require('./powtorka-web'), ...require('./pytania-web') }
 };
 for (const [k, p] of Object.entries(require('./powiazania'))) {
   const { D, QUIZ } = SCIEZKI[k], jest = new Set(D.flatMap(s => s.topics.map(t => t.id))), teo = t => { if (!jest.has(t)) throw Error(`${k}: nie ma tematu ${t}`); return t; };
@@ -34,8 +37,8 @@ for (const [k, p] of Object.entries(require('./powiazania'))) {
   for (const [t, nry] of Object.entries(p.pyt)) for (const nr of nry) { const q = QUIZ.find(q => q.nr === nr); if (!q || q.teo) throw Error(`${k}: pytanie ${nr}`); q.teo = teo(t); }
 }
 // Kody postępu zależą od kolejności ćwiczeń i pytań. Po jej zmianie trzeba dodać w app.js obsługę starych kodów i poprawić ten odcisk.
-const odcisk = require('crypto').createHash('sha1').update(JSON.stringify(Object.values(SCIEZKI).map(s => [s.D.map(d => d.ex.map(e => e.id + e.title)), s.QUIZ.map(q => q.nr)]))).digest('hex').slice(0, 10);
-if (odcisk !== 'a47115721b') throw Error('Zmieniła się lista ćwiczeń lub pytań: stare kody postępu przestaną pasować. Nowy odcisk: ' + odcisk);
+const odciskZ = S => require('crypto').createHash('sha1').update(JSON.stringify(S.map(s => [s.D.map(d => d.ex.map(e => e.id + e.title)), s.QUIZ.map(q => q.nr)]))).digest('hex').slice(0, 10), S = Object.values(SCIEZKI), odcisk = odciskZ(S);
+if (odciskZ(S.slice(0, 2)) !== 'a47115721b' || odcisk !== 'a6597cca14') throw Error('Zmieniła się lista ćwiczeń lub pytań: stare kody postępu przestaną pasować. Nowy odcisk: ' + odcisk);
 const json = JSON.stringify(SCIEZKI).replace(/</g, '\\u003c');
 const burst = (n, R, q) => Array.from({ length: n * 2 }, (_, i) => { const a = Math.PI * i / n, k = i % 2 ? q : R; return (50 + k * Math.sin(a)).toFixed(1) + ',' + (50 - k * Math.cos(a)).toFixed(1); }).join(' ');
 const html = r('szablon.html').replace('/*CSS*/', () => r('style.css')).replace('{{BURST}}', burst(24, 50, 37)).replace('{{MINI}}', burst(11, 50, 36))

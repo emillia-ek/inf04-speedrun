@@ -3,10 +3,14 @@ const Kod = (() => {
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const KEY = /^(public|private|protected|static|final|class|extends|implements|new|return|if|else|while|for|try|catch|void|int|double|float|long|boolean|this|super|null|true|false|import|package|instanceof)$/;
   const KEYCS = /^(public|private|protected|static|readonly|const|class|partial|override|event|new|return|if|else|while|for|foreach|in|is|as|out|ref|try|catch|finally|void|int|double|float|long|byte|bool|string|object|var|this|base|null|true|false|using|namespace|get|set|value|nameof)$/;
+  const KEYJS = /^(import|from|export|default|const|let|var|function|return|if|else|for|of|in|new|class|extends|constructor|private|implements|this|super|null|undefined|true|false|async|await|try|catch|throw|typeof)$/;
+  const KEYSQL = /^(select|insert|into|values|update|set|delete|from|where|order|by|and|or|join|on|limit)$/i;
   const col = (src, lang) => {
+    if (/^(js|jsx|ts|json|sql|prisma)$/.test(lang)) return src.replace(/(\/\/.*|\/\*[^]*?\*\/)|("(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`[^`]*`)|(@\w+)|(<\/?[A-Za-z][\w.]*|<\/?>|\/>)|(\b\d[\d.]*)|([A-Za-zÀ-ž_$][\wÀ-ž$]*)|([^])/g, (m, c, s, a, t, n, w) =>
+      c ? `<i>${esc(c)}</i>` : s ? `<s>${esc(s)}</s>` : a ? `<u>${a}</u>` : t ? `<b>${esc(t)}</b>` : n ? `<s>${n}</s>` : w ? ((lang === 'sql' ? KEYSQL : lang === 'prisma' ? /^(generator|datasource|model)$/ : KEYJS).test(w) ? `<b>${w}</b>` : w) : esc(m));
     if (lang === 'java' || lang === 'cs') return src.replace(/(\/\/.*)|("(?:\\.|[^"\\])*")|(@\w+)|(\b\d[\d.]*f?\b)|([A-Za-zÀ-ž_]\w*)|([^])/g, (m, c, s, a, n, w) =>
       c ? `<i>${esc(c)}</i>` : s ? `<s>${esc(s)}</s>` : a ? `<u>${a}</u>` : n ? `<s>${n}</s>` : w ? ((lang === 'cs' ? KEYCS : KEY).test(w) ? `<b>${w}</b>` : w) : esc(m));
-    if (lang === 'xml' || lang === 'xaml') return src.replace(/(<!--[^]*?-->)|("[^"]*")|(<\/?[\w.-]+|\/?>)|([\w:.]+)(?==)|([^])/g, (m, c, s, t, a) =>
+    if (/^(xml|xaml|html)$/.test(lang)) return src.replace(/(<!--[^]*?-->)|("[^"]*")|(<\/?[\w.-]+|\/?>)|([*#()[\]\w:.-]+)(?==)|([^])/g, (m, c, s, t, a) =>
       c ? `<i>${esc(c)}</i>` : s ? `<s>${esc(s)}</s>` : t ? `<b>${esc(t)}</b>` : a ? `<u>${a}</u>` : esc(m));
     return esc(src);
   };
@@ -86,10 +90,104 @@ const Kod = (() => {
     }
     return a;
   };
+  /* ---------- JavaScript, JSX, TypeScript ---------- */
+  const tokJs = src => {
+    const out = []; let line = 1;
+    for (const m of clean(src).matchAll(/\/\*[^]*?\*\/|\/\/.*|`[^`]*`|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|\d[\d.]*|[A-Za-zÀ-ž_$][\wÀ-ž$]*|\.\.\.|===|!==|=>|==|!=|<=|>=|&&|\|\||\?\?|\?\.|\+\+|--|\+=|-=|\n|\S/g)) {
+      let t = m[0]; const l = line; line += (t.match(/\n/g) || []).length;
+      if (t === '\n' || /^\/[/*]/.test(t)) continue;
+      const s = t;
+      if (t[0] === "'" || (t[0] === '`' && !t.includes('${'))) t = '"' + t.slice(1, -1) + '"';
+      else if (t[0] === '`') t = t.replace(/\$\{\s*(.*?)\s*\}/g, '${$1}');
+      out.push({ t: { '==': '===', '!=': '!==', '=>': '->' }[t] || t, line: l, src: s });
+    }
+    return out;
+  };
+  const OT = { '(': 1, '[': 1, '{': 1 }, ZA = { ')': 1, ']': 1, '}': 1 }, ID = /^[A-Za-zÀ-ž_$§][\wÀ-ž$]*$/;
+  // indeks nawiasu zamykającego
+  const para = (a, i) => { let d = 0; for (let k = i; k < a.length; k++) { if (OT[a[k].t]) d++; else if (ZA[a[k].t] && !--d) return k; } return -1; };
+  // koniec wyrażenia lub instrukcji zaczynającej się w i (indeks za ostatnim elementem)
+  const koniec = (a, i, stop) => { let d = 0, k = i; for (; k < a.length; k++) { const t = a[k].t; if (!d && (ZA[t] || stop.includes(t) || (k > i && stop === ';' && a[k].line > a[k - 1].line && !/^[.?:&|+]/.test(t)))) break; if (OT[t]) d++; else if (ZA[t]) d--; } return k; };
+  const canonJs = src => {
+    const a = tokJs(src), w = (t, l) => ({ t, line: l });
+    for (let i = 0; i < a.length; i++) {
+      if (is(a, i, 'React', '.')) a.splice(i, 2);
+      // function nazwa(x) { → const nazwa = (x) => {
+      if (a[i].t === 'function') {
+        const l = a[i].line, async = a[i - 1]?.t === 'async', nazwa = a[i + 1]?.t !== '(' && a[i + 1], p = i + (nazwa ? 2 : 1), e = a[p]?.t === '(' ? para(a, p) : -1;
+        if (e < 0 || a[async ? i - 2 : i - 1]?.t === 'default') continue;
+        a.splice(e + 1, 0, w('->', l));
+        if (nazwa) { const s = async ? i - 1 : i; a.splice(s, i + 2 - s, w('const', l), nazwa, w('=', l), ...(async ? [w('async', l)] : [])); } else a.splice(i, 1);
+      }
+    }
+    // if/else bez klamer
+    for (let i = 0; i < a.length; i++) {
+      let s = -1;
+      if (a[i].t === 'if' && a[i + 1]?.t === '(') { const e = para(a, i + 1); if (e > 0) s = e + 1; }
+      if (a[i].t === 'else') s = i + 1;
+      if (s > 0 && a[s] && a[s].t !== '{' && a[s].t !== 'if') { let e = koniec(a, s, ';'); if (a[e]?.t === ';') e++; a.splice(e, 0, w('}', a[e - 1].line)); a.splice(s, 0, w('{', a[s].line)); }
+    }
+    // nawiasy wokół JSX
+    for (let i = 0; i < a.length; i++) if (a[i].t === '(' && a[i + 1]?.t === '<' && /^(return|->|&&|\|\||\?|:|=)$/.test(a[i - 1]?.t)) { const e = para(a, i); if (e > 0) { a.splice(e, 1); a.splice(i, 1); } }
+    // funkcje strzałkowe
+    let n = 0;
+    for (let i = 0; i < a.length; i++) {
+      if (a[i].t !== '->') continue;
+      let s = i - 1, P = [];
+      if (a[s]?.t === ')') { let d = 0; for (; s >= 0; s--) { if (ZA[a[s].t]) d++; else if (OT[a[s].t] && !--d) break; } P = a.slice(s + 1, i - 1); if (s < 0) continue; } else if (a[s]) P = [a[s]]; else continue;
+      if (P.every((x, k) => k % 2 ? x.t === ',' : ID.test(x.t))) {
+        const naz = P.filter((x, k) => !(k % 2)), l = a[i].line, kon = a[i + 1]?.t === '{' ? para(a, i + 1) : koniec(a, i + 1, ',');
+        const ren = new Map(naz.map(x => [x.t, '§' + ++n]));
+        for (let k = i + 1; k < (kon < 0 ? a.length : kon); k++) { const z = a[k], prz = a[k - 1].t, nas = a[k + 1]?.t;
+          if (ren.has(z.t) && prz !== '.' && prz !== '?.' && !(nas === ':' && /^[{,]$/.test(prz)) && !(nas === '=' && /^["{]/.test(a[k + 2]?.t || ''))) a[k] = { ...z, t: ren.get(z.t), src: z.src }; }
+        const nowe = naz.map(x => ({ t: ren.get(x.t), line: l, src: x.src })); a.splice(s, i - s, ...nowe); i = s + nowe.length;
+      }
+      // { return x; } → x, a w obsłudze zdarzeń także { f(); } → f()
+      if (a[i + 1]?.t === '{') {
+        const e = para(a, i + 1); if (e < 0) continue;
+        const c = a.slice(i + 2, e); if (c.at(-1)?.t === ';') c.pop();
+        if (!c.length || koniec(c, 0, ';') !== c.length) continue;
+        if (c[0].t === 'return' && c.length > 1) a.splice(i + 1, e - i, ...(c[1].t === '{' ? [w('(', c[1].line), ...c.slice(1), w(')', c.at(-1).line)] : c.slice(1)));
+        else if (/^(set[A-Z]\w*|\$|console)$/.test(c[0].t) || (a[s - 1]?.t === '{' && a[s - 2]?.t === '=' && /^on[A-Z]/.test(a[s - 3]?.t)) && !/^(if|const|let|return)$/.test(c[0].t)) a.splice(i + 1, e - i, ...c);
+      }
+    }
+    if (a.at(-1)?.t === ',') a.pop();
+    for (let i = a.length - 1; i >= 0; i--) {
+      if (a[i].t === ';' || (a[i].t === ',' && ZA[a[i + 1]?.t])) a.splice(i, 1);
+      else if (a[i].t === ':' && a[i - 1]?.t === a[i + 1]?.t && ID.test(a[i - 1]?.t) && /^[{,]$/.test(a[i - 2]?.t) && /^[},]$/.test(a[i + 2]?.t)) a.splice(i, 2);
+    }
+    // atrybuty JSX w stałej kolejności, <x></x> jako <x />
+    for (let i = 0; i < a.length; i++) {
+      if (a[i].t !== '<' || !ID.test(a[i + 1]?.t)) continue;
+      let k = i + 2; const A = [];
+      while (is(a, k, '.')) k += 2;
+      const p = k;
+      for (;;) {
+        if (!a[k] || !ID.test(a[k].t)) break;
+        const s = k++; while (is(a, k, '-')) k += 2;
+        const kl = a.slice(s, k).map(x => x.t).join('');
+        if (is(a, k, '=')) { k++; if (a[k]?.t === '{') { const e = para(a, k); if (e < 0) break; k = e + 1; } else if (a[k]?.t[0] === '"') k++; else break; }
+        let x = a.slice(s, k);
+        if (x.at(-1).t === '}' && x.length > 3 && x.at(-2).t[0] === '"' && x.at(-3).t === '{') x = [...x.slice(0, -3), x.at(-2)];
+        if (kl === 'className' && x.at(-1).t[0] === '"') { const z = x.at(-1); x = [...x.slice(0, -1), { ...z, t: '"' + z.t.slice(1, -1).trim().split(/\s+/).sort().join(' ') + '"' }]; }
+        A.push([kl, x]);
+      }
+      if (a[k] && !/^[/>]$/.test(a[k].t)) continue;
+      const zam = a[k]?.t === '>' && is(a, k + 1, '<', '/', a[i + 1].t, '>');
+      const nowe = A.sort((x, y) => x[0] < y[0] ? -1 : 1).flatMap(x => x[1]);
+      a.splice(p, k - p, ...nowe); k = p + nowe.length;
+      if (zam) a.splice(k, 5, w('/', a[k].line), w('>', a[k].line));
+    }
+    return a;
+  };
+  // let i var zamiast const jest w porządku, odwrotnie nie
+  const canonJsU = (odp, w) => canonJs(odp).map(x => /^(let|var)$/.test(x.t) && !/\b(let|var)\b/.test(w) ? { ...x, t: 'const' } : x);
+  const canonSql = s => tokJs(s).filter(x => x.t !== ';').map(x => x.t[0] === '"' ? x : { ...x, t: x.t.toLowerCase() });
+  const canonSh = s => s.trim().split('\n').flatMap((l, i) => l.trim().replace(/^\$\s+/, '').replace(/^npm (i|add) /, 'npm install ').replace(/\s--save$/, '').split(/\s+/).map(t => ({ t, line: i + 1 })));
+
   const str = a => a.map(x => x.t).join(' ');
-  const java = (odp, wzory, cs) => {
-    const u = canon(odp, cs);
-    const W = wzory.map(w => canon(w, cs));
+  const java = (odp, wzory, cs) => porownaj(canon(odp, cs), wzory.map(w => canon(w, cs)));
+  const porownaj = (u, W) => {
     if (W.some(w => str(w) === str(u))) return { ok: true };
     const low = a => str(a).toLowerCase(), bez = a => a.filter(x => x.t !== ';').map(x => x.t).join(' ');
     if (W.some(w => low(w) === low(u))) return { msg: 'Prawie. Sprawdź wielkość liter.' };
@@ -132,13 +230,13 @@ const Kod = (() => {
     if (brak.length) return brak.length === 1 ? 'Brakuje jeszcze jednego atrybutu.' : `Brakuje atrybutów: ${brak.length}.`;
     return '';
   };
-  const xml = (odp, wzory, kind, x) => {
-    xaml = x;
+  const xml = (odp, wzory, kind, lang) => {
+    xaml = lang === 'xaml';
     odp = clean(odp);
     if (kind === 'a') {
       const { a, rest } = attrs(odp); let msg = '';
       for (const w of wzory) { const r = cmpA(a, attrs(w).a); if (!r && !rest) return { ok: true }; msg = msg || r; }
-      return { msg: rest ? `Nie rozumiem tego fragmentu: ${rest.slice(0, 40)}. Atrybut ma postać nazwa="wartość".` : msg };
+      return { msg: rest ? `Nie rozumiem tego fragmentu: ${rest.slice(0, 40)} Atrybut ma postać nazwa="wartość".` : msg };
     }
     const u = tree(odp); if (u.err) return { msg: u.err };
     const W = wzory.map(w => tree(w).root);
@@ -149,7 +247,17 @@ const Kod = (() => {
     if (fw.length === 1) { const r = cmpA(fu[0].a, fw[0].a); if (r) return { msg: r }; }
     return { msg: `Znaczniki są dobre. Sprawdź nazwy atrybutów, wartości${xaml ? ' i kolejność elementów' : ' i tekst w środku'}.` };
   };
-  const sprawdz = (odp, ex) => !odp.trim() ? { msg: 'Najpierw wpisz kod.' } : (/^(java|cs)$/.test(ex.lang) ? java(odp, [ex.sol, ...ex.alt], ex.lang === 'cs') : xml(odp, [ex.sol, ...ex.alt], ex.kind, ex.lang === 'xaml'));
+  const sprawdz = (odp, ex) => {
+    if (!odp.trim()) return { msg: 'Najpierw wpisz kod.' };
+    const W = [ex.sol, ...ex.alt], L = ex.lang;
+    if (L === 'java' || L === 'cs') return java(odp, W, L === 'cs');
+    if (L === 'jsx' && ex.kind === 'a') return sprawdz(`<x ${odp} />`, { ...ex, kind: 'm', sol: `<x ${ex.sol} />`, alt: ex.alt.map(x => `<x ${x} />`) });
+    if (/^(js|jsx|ts)$/.test(L)) { let r; for (const w of W) { const x = porownaj(canonJsU(odp, w), [canonJs(w)]); if (x.ok) return x; r = r || x; } return W.length > 1 && !/^Prawie/.test(r.msg) ? porownaj(canonJsU(odp, ex.sol), W.map(canonJs)) : r; }
+    if (L === 'sql') return porownaj(canonSql(odp), W.map(canonSql));
+    if (L === 'prisma') return porownaj(tokJs(odp), W.map(tokJs));
+    if (L === 'sh') return porownaj(canonSh(odp), W.map(canonSh));
+    return xml(odp, W, ex.kind, L);
+  };
   return { esc, col, sprawdz };
 })();
 if (typeof module !== 'undefined') module.exports = Kod;
