@@ -60,7 +60,9 @@ const licz = () => $$('[data-licz]').forEach(x => { const ex = x.dataset.licz ? 
 /* ---------- kod postępu ---------- */
 // Każde ćwiczenie i pytanie to jeden bit, w stałej kolejności. Zmiana kolejności lub liczby psuje stare kody (pilnuje tego build.js).
 // Zapis to cyfry i litery bez rozróżniania wielkości, żeby komunikatory niczego nie zmieniły.
-const bity = () => Object.entries(SCIEZKI).flatMap(([k, s]) => [...s.D.flatMap(d => d.ex.map(e => [k, 'done', e.id])), ...s.QUIZ.map(q => [k, 'zap', q.nr])]);
+// Ćwiczenia dopisane później (DODANE z pliku dodane.js) idą na koniec, więc kody sprzed ich dopisania dalej pasują.
+const bity = () => { const nowe = DODANE.flatMap(([k, d, od, doN]) => Array.from({ length: doN - od + 1 }, (_, i) => [k, 'done', `${d}.${od + i}`])), jest = new Set(nowe.map(String));
+  return [...Object.entries(SCIEZKI).flatMap(([k, s]) => [...s.D.flatMap(d => d.ex.map(e => [k, 'done', e.id])), ...s.QUIZ.map(q => [k, 'zap', q.nr])]).filter(b => !jest.has(String(b))), ...nowe]; };
 const suma = n => { let h = 7; for (const c of n.toString(36)) h = (h * 31 + c.charCodeAt(0)) % 46649; return BigInt(h); };
 function kodPostepu() {
   const P = Object.fromEntries(Object.keys(SCIEZKI).map(k => [k, czytaj(k)])); let n = 0n;
@@ -204,14 +206,20 @@ document.addEventListener('click', async k => {
   try { await navigator.clipboard.writeText(t); e.textContent = 'Skopiowano'; } catch { e.textContent = 'Zaznacz i skopiuj ręcznie'; }
   setTimeout(() => e.textContent = old, 1300);
 });
-function lin() { $$('.lin:not(.sia)').forEach(f => { const g = n => $(`[name=${n}]:checked`, f).value, v = g('orientation') === 'vertical', w = g('weight') !== 'brak', j = { start: 'flex-start', center: 'center', end: 'flex-end' }[g('gravity')], u = $('.uklad', f);
+function lin() { $$('.lin:not(.sia,.gri)').forEach(f => { const g = n => $(`[name=${n}]:checked`, f).value, v = g('orientation') === 'vertical', w = g('weight') !== 'brak', j = { start: 'flex-start', center: 'center', end: 'flex-end' }[g('gravity')], u = $('.uklad', f);
   u.style.flexDirection = v ? 'column' : 'row'; u.style.alignItems = v ? j : g('gravity') === 'center' ? 'center' : 'flex-start'; u.style.justifyContent = v ? (g('gravity') === 'center' ? 'center' : 'flex-start') : j;
   $$('b', u).forEach((b, i) => b.style.flex = w ? `${i === 2 ? 2 : 1} 1 0` : 'none');
   $('pre code', f).innerHTML = col(`<LinearLayout\n    android:orientation="${g('orientation')}"\n    android:gravity="${g('gravity')}">\n\n    <TextView\n        android:text="C"\n        android:layout_${v ? 'height' : 'width'}="${w ? '0dp' : 'wrap_content'}"${w ? '\n        android:layout_weight="2"' : ''} />`, 'xml'); }); }
 function sia() { $$('.sia').forEach(f => { const g = n => $(`[name=${n}]:checked`, f).value, css = v => v === 'Auto' ? 'auto' : /\*/.test(v) ? `minmax(0,${parseInt(v) || 1}fr)` : v + 'px', u = $('.uklad', f);
   u.style.gridTemplateColumns = `${css(g('k1'))} ${css(g('k2'))}`; u.style.gridTemplateRows = `${css(g('w1'))} minmax(0,1fr)`;
   $('pre code', f).innerHTML = col(`<Grid.ColumnDefinitions>\n    <ColumnDefinition Width="${g('k1')}" />\n    <ColumnDefinition Width="${g('k2')}" />\n</Grid.ColumnDefinitions>\n<Grid.RowDefinitions>\n    <RowDefinition Height="${g('w1')}" />\n    <RowDefinition Height="*" />\n</Grid.RowDefinitions>`, 'xaml'); }); }
-document.addEventListener('change', k => k.target.closest('.lin') && (lin(), sia()));
+// Siatka z GridLayout: liczy miejsca tak jak Android, po kolei od lewej
+function gri() { $$('.gri').forEach(f => { const g = n => $(`[name=${n}]:checked`, f).value, K = +g('kol'), S = +g('span'), w = g('cw') !== 'brak', u = $('.uklad', f); let r = 0, k = 0;
+  u.style.gridTemplateColumns = `repeat(${K},${w ? 'minmax(0,1fr)' : '40px'})`;
+  $$('b', u).forEach((b, i) => { const s = i ? 1 : S; if (k + s > K) { r++; k = 0; } b.style.gridColumn = 'span ' + s; $('small', b).textContent = `${r}, ${k}`; k += s; });
+  const at = (t, a) => `    <Button${a.map(x => `\n        android:${x}`).join('')}\n        android:text="${t}" />`, waga = w ? ['layout_width="0dp"', 'layout_columnWeight="1"'] : [];
+  $('pre code', f).innerHTML = col(`<GridLayout\n    android:columnCount="${K}">\n\n${at('A', S > 1 ? ['layout_columnSpan="2"', 'layout_gravity="fill_horizontal"'] : waga)}\n\n${at('B', waga)}\n\n    <!-- C, D, E, F tak samo jak B -->\n</GridLayout>`, 'xml'); }); }
+document.addEventListener('change', k => k.target.closest('.lin') && (lin(), sia(), gri()));
 let ost = '';
 function idz() {
   const h = location.hash; if (h && !h.startsWith('#/')) return;
@@ -224,7 +232,7 @@ function idz() {
   let cel;
   if (klucz === ost && v === 'dzial' && b) { cel = document.getElementById(b) || document.getElementById('z' + b); if (cel?.matches('.cw')) cel.open = true; }
   else if (klucz === ost && v === 'teoria' && a) cel = document.getElementById(a);
-  else { cel = v === 'dzial' ? V.dzial(+a, b) : v === 'teoria' ? V.teoria(a) : v === 'praktyka' ? V.praktyka() : v === 'powtorka' ? V.powtorka(a) : t ? V.start() : V.wybor(); lin(); sia(); if (ost !== '') main.focus({ preventScroll: true }); }
+  else { cel = v === 'dzial' ? V.dzial(+a, b) : v === 'teoria' ? V.teoria(a) : v === 'praktyka' ? V.praktyka() : v === 'powtorka' ? V.powtorka(a) : t ? V.start() : V.wybor(); lin(); sia(); gri(); if (ost !== '') main.focus({ preventScroll: true }); }
   ost = klucz;
   const akt = V[v] ? v : 'dzial', S = SCIEZKI[t];
   document.body.classList.toggle('bez', !t);

@@ -233,3 +233,5 @@ dialog header{position:sticky;top:0;z-index:2;display:flex;justify-content:space
 @media(max-width:640px){.tory{grid-template-columns:minmax(0,1fr);gap:10px}.tory a{--k:34px;height:148px;padding:18px 46% 0 18px;border-radius:16px}.tory h2{font-size:clamp(18.5px,5.7vw,25px)}.tory p{margin-top:7px;font-size:14.5px}.tory small{font-size:13px;margin-top:3px}.tory .bar{height:6px;margin-top:8px}
 .ob{position:absolute;inset:0 0 0 55%;margin:0}.ob .tel{width:200px;scale:.62;transform-origin:50% 0;top:14px;left:54%}.ob .win{width:300px;left:16px;top:24px;scale:.62;transform-origin:0 0}.wita{gap:6px}.wita h1{font-size:clamp(24px,8.1vw,52px);line-height:1}.znak{margin-right:0;width:clamp(62px,20vw,120px)}.znak b{font-size:clamp(21px,7vw,42px)}}
 @media(prefers-reduced-motion:reduce){.znak svg{animation:none}}
+/* siatka GridLayout */
+.gri .uklad{display:grid;align-content:start;grid-auto-rows:52px}.gri .uklad b{min-width:0;align-content:center;line-height:1.15}.gri .uklad small{font:600 11.5px var(--mono)}.gri .uklad b:nth-child(n+4){background:#eeeff0}

@@ -266,8 +266,8 @@ const Kod = (() => {
   };
 
   /* ---------- XML ---------- */
-  const val = v => /^#[0-9a-f]+$/i.test(v) ? v.toLowerCase() : v === 'fill_parent' ? 'match_parent' : v;
-  let xaml = false; // ustawiane przy każdym sprawdzeniu
+  const val = v => /^#[0-9a-f]+$/i.test(v) ? v.toLowerCase() : v === 'fill_parent' ? 'match_parent' : /^\w+(\|\w+)+$/.test(v) ? v.split('|').sort().join('|') : v;
+  let xaml = false, kolej = false; // ustawiane przy każdym sprawdzeniu; kolej: czy liczy się kolejność znaczników
   const valX = v => { v = v.trim(); return /^#[0-9a-f]+$/i.test(v) || /^(true|false)$/i.test(v) ? v.toLowerCase() : v === '1*' ? '*' : v[0] === '{' ? v.replace(/\s*([{}=,])\s*/g, '$1').replace(/\s+/g, ' ') : v; };
   const NAPIS = { Button: 'Content', Label: 'Content', CheckBox: 'Content', RadioButton: 'Content', TextBlock: 'Text', TextBox: 'Text' };
   const attrs = s => {
@@ -286,7 +286,7 @@ const Kod = (() => {
     const napis = e => { const k = NAPIS[e.n]; if (xaml && k && e.t && !(k in e.a)) { e.a[k] = e.t; e.t = ''; } e.c.forEach(napis); }; napis(root);
     return { root, err };
   };
-  const ser = e => `<${e.n} ${Object.keys(e.a).sort().map(k => k + '=' + e.a[k]).join(' ')}>${e.t}${(xaml ? e.c.map(ser) : e.c.map(ser).sort()).join('')}</>`;
+  const ser = e => `<${e.n} ${Object.keys(e.a).sort().map(k => k + '=' + e.a[k]).join(' ')}>${e.t}${(kolej ? e.c.map(ser) : e.c.map(ser).sort()).join('')}</>`;
   const cmpA = (u, w) => {
     const brak = Object.keys(w).filter(k => !(k in u)), zle = Object.keys(w).filter(k => k in u && u[k] !== w[k]), nad = Object.keys(u).filter(k => !(k in w));
     if (nad.length) return `Tego atrybutu nie ma w rozwiązaniu: ${nad[0]}`;
@@ -295,7 +295,7 @@ const Kod = (() => {
     return '';
   };
   const xml = (odp, wzory, kind, lang) => {
-    xaml = lang === 'xaml';
+    xaml = lang === 'xaml'; kolej = xaml || kind === 'l';
     odp = clean(odp);
     if (kind === 'a') {
       const { a, rest } = attrs(odp); let msg = '';
@@ -309,7 +309,7 @@ const Kod = (() => {
     for (const w of fw) if (fw.filter(x => x.n === w.n).length > fu.filter(x => x.n === w.n).length) return { msg: 'Brakuje znacznika albo jego nazwa jest inna, niż powinna.' };
     if (fu.length > fw.length) return { msg: 'Jest o jeden znacznik za dużo.' };
     if (fw.length === 1) { const r = cmpA(fu[0].a, fw[0].a); if (r) return { msg: r }; }
-    return { msg: `Znaczniki są dobre. Sprawdź nazwy atrybutów, wartości${xaml ? ' i kolejność elementów' : ' i tekst w środku'}.` };
+    return { msg: `Znaczniki są dobre. Sprawdź nazwy atrybutów, wartości${kolej ? ' i kolejność elementów' : ' i tekst w środku'}.` };
   };
   const sprawdz = (odp, ex) => {
     if (!odp.trim()) return { msg: 'Najpierw wpisz kod.' };

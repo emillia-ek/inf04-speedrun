@@ -39,11 +39,13 @@ for (const [k, p] of Object.entries(require('./powiazania'))) {
   for (const [t, nry] of Object.entries(p.pyt)) for (const nr of nry) { const q = QUIZ.find(q => q.nr === nr); if (!q || q.teo) throw Error(`${k}: pytanie ${nr}`); q.teo = teo(t); }
 }
 // Kody postępu zależą od kolejności ćwiczeń i pytań. Po jej zmianie trzeba dodać w app.js obsługę starych kodów i poprawić ten odcisk.
-const odciskZ = S => require('crypto').createHash('sha1').update(JSON.stringify(S.map(s => [s.D.map(d => d.ex.map(e => e.id + e.title)), s.QUIZ.map(q => q.nr)]))).digest('hex').slice(0, 10), S = Object.values(SCIEZKI), odcisk = odciskZ(S);
-if (odciskZ(S.slice(0, 3)) !== 'a6597cca14' || odcisk !== '0cf6795d65') throw Error('Zmieniła się lista ćwiczeń lub pytań: stare kody postępu przestaną pasować. Nowy odcisk: ' + odcisk);
+const DODANE = require('./dodane'), dopisane = new Map(DODANE.flatMap(([k, d, od, doN]) => Array.from({ length: doN - od + 1 }, (_, i) => [`${k} ${d}.${od + i}`, SCIEZKI[k].D[d - 1].ex[od + i - 1]?.title])));
+const sha = x => require('crypto').createHash('sha1').update(JSON.stringify(x)).digest('hex').slice(0, 10), K = Object.keys(SCIEZKI);
+const odciskZ = K => sha(K.map(k => [SCIEZKI[k].D.map(d => d.ex.filter(e => !dopisane.has(`${k} ${e.id}`)).map(e => e.id + e.title)), SCIEZKI[k].QUIZ.map(q => q.nr)])), odcisk = [odciskZ(K.slice(0, 3)), odciskZ(K), sha([...dopisane])].join(' ');
+if (odcisk !== 'a6597cca14 0cf6795d65 8fa587b9f8') throw Error('Zmieniła się lista ćwiczeń lub pytań: stare kody postępu przestaną pasować. Nowe ćwiczenia dopisz w dodane.js. Nowy odcisk: ' + odcisk);
 const json = JSON.stringify(SCIEZKI).replace(/</g, '\\u003c');
 const burst = (n, R, q) => Array.from({ length: n * 2 }, (_, i) => { const a = Math.PI * i / n, k = i % 2 ? q : R; return (50 + k * Math.sin(a)).toFixed(1) + ',' + (50 - k * Math.cos(a)).toFixed(1); }).join(' ');
 const html = r('szablon.html').replace('/*CSS*/', () => r('style.css')).replace('{{BURST}}', burst(24, 50, 37)).replace('{{MINI}}', burst(11, 50, 36))
-  .replace('/*JS*/', () => [r('sprawdzanie.js'), `const SCIEZKI = ${json};`, r('app.js')].join('\n').replace(/<\/script/g, '<\\/script'));
+  .replace('/*JS*/', () => [r('sprawdzanie.js'), `const SCIEZKI = ${json}, DODANE = ${JSON.stringify(DODANE)};`, r('app.js')].join('\n').replace(/<\/script/g, '<\\/script'));
 fs.writeFileSync(path.join(__dirname, '../index.html'), html);
 console.log('index.html', Math.round(html.length / 1024) + ' KB', Object.values(SCIEZKI).map(x => x.D.map(s => s.topics.length + '/' + s.ex.length).join(' ') + ' quiz ' + x.QUIZ.length).join(' | '));
