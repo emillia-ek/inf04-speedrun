@@ -11,8 +11,10 @@ function parse(dir = path.join(__dirname, 'tresc')) {
       const nl = t.indexOf('\n');
       return { id: `${nr}-${i + 1}`, title: t.slice(0, nl).trim(), md: t.slice(nl + 1).trim() };
     });
+    const usun = [];
     const ex = tasks.split(/^@@ /m).slice(1).map((t, i) => {
       const [head, ...rest] = t.split('\n');
+      if (head.startsWith('- ')) { usun.push({ id: `${nr}.${i + 1}`, title: head.slice(2).trim() }); return null; }
       const [name, level, type] = head.split(' | ');
       const parts = rest.join('\n').split(/^--(\w+)$/m);
       const o = { id: `${nr}.${i + 1}`, title: name, level: +level, lang: type.split(' ')[0], kind: type.split(' ')[1],
@@ -23,8 +25,8 @@ function parse(dir = path.join(__dirname, 'tresc')) {
       }
       if (!o.sol || !o.hint || !o.text) throw Error('brak danych: ' + name);
       return o;
-    });
-    return { nr, title, desc, topics, ex };
+    }).filter(Boolean);
+    return { nr, title, desc, topics, ex, usun };
   });
 }
 module.exports = parse;

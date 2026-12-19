@@ -62,7 +62,7 @@ const licz = () => $$('[data-licz]').forEach(x => { const ex = x.dataset.licz ? 
 // Zapis to cyfry i litery bez rozróżniania wielkości, żeby komunikatory niczego nie zmieniły.
 // Ćwiczenia dopisane później (DODANE z pliku dodane.js) idą na koniec, więc kody sprzed ich dopisania dalej pasują.
 const bity = () => { const nowe = DODANE.flatMap(([k, d, od, doN]) => Array.from({ length: doN - od + 1 }, (_, i) => [k, 'done', `${d}.${od + i}`])), jest = new Set(nowe.map(String));
-  return [...Object.entries(SCIEZKI).flatMap(([k, s]) => [...s.D.flatMap(d => d.ex.map(e => [k, 'done', e.id])), ...s.QUIZ.map(q => [k, 'zap', q.nr])]).filter(b => !jest.has(String(b))), ...nowe]; };
+  return [...Object.entries(SCIEZKI).flatMap(([k, s]) => [...s.D.flatMap(d => [...d.ex.map(e => e.id), ...(d.usun || [])].sort((a, b) => a.split('.')[1] - b.split('.')[1]).map(id => [k, 'done', id])), ...s.QUIZ.map(q => [k, 'zap', q.nr])]).filter(b => !jest.has(String(b))), ...nowe]; };
 const suma = n => { let h = 7; for (const c of n.toString(36)) h = (h * 31 + c.charCodeAt(0)) % 46649; return BigInt(h); };
 function kodPostepu() {
   const P = Object.fromEntries(Object.keys(SCIEZKI).map(k => [k, czytaj(k)])); let n = 0n;

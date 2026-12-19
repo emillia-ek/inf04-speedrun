@@ -21,7 +21,7 @@ function md(src) {
   return out.join('\n');
 }
 const dzialy = dir => require('./parse')(path.join(__dirname, dir)).map(s => ({ nr: s.nr, title: s.title, desc: s.desc, topics: s.topics.map(t => ({ id: t.id, title: t.title, html: md(t.md) })),
-  ex: s.ex.map(({ env, ...e }) => ({ ...e, text: inl(e.text), hint: inl(e.hint) })) }));
+  ex: s.ex.map(({ env, ...e }) => ({ ...e, text: inl(e.text), hint: inl(e.hint) })), usun: s.usun.map(u => u.id) }));
 const SCIEZKI = {
   mobilne: { klucz: 'inf04-android', nazwa: 'Aplikacje mobilne', tech: 'Android Studio i Java', tytul: 'Android Java', naglowek: 'Android Studio Java', slowo: 'Toast', opis: 'Teoria i krótkie ćwiczenia z pisania kodu do egzaminu INF.04.',
     D: dzialy('tresc'), ...require('./powtorka'), ...require('./pytania') },
@@ -39,10 +39,11 @@ for (const [k, p] of Object.entries(require('./powiazania'))) {
   for (const [t, nry] of Object.entries(p.pyt)) for (const nr of nry) { const q = QUIZ.find(q => q.nr === nr); if (!q || q.teo) throw Error(`${k}: pytanie ${nr}`); q.teo = teo(t); }
 }
 // Kody postępu zależą od kolejności ćwiczeń i pytań. Po jej zmianie trzeba dodać w app.js obsługę starych kodów i poprawić ten odcisk.
-const DODANE = require('./dodane'), dopisane = new Map(DODANE.flatMap(([k, d, od, doN]) => Array.from({ length: doN - od + 1 }, (_, i) => [`${k} ${d}.${od + i}`, SCIEZKI[k].D[d - 1].ex[od + i - 1]?.title])));
+const DODANE = require('./dodane'), dopisane = new Map(DODANE.flatMap(([k, d, od, doN]) => Array.from({ length: doN - od + 1 }, (_, i) => [`${k} ${d}.${od + i}`, SCIEZKI[k].D[d - 1].ex.find(e => e.id === `${d}.${od + i}`)?.title])));
+const ZDJETE = Object.fromEntries(Object.entries({ mobilne: 'tresc', desktop: 'tresc-wpf', webowe: 'tresc-web', konsola: 'tresc-konsola' }).map(([k, d]) => [k, require('./parse')(path.join(__dirname, d)).map(s => s.usun)]));
 const sha = x => require('crypto').createHash('sha1').update(JSON.stringify(x)).digest('hex').slice(0, 10), K = Object.keys(SCIEZKI);
-const odciskZ = K => sha(K.map(k => [SCIEZKI[k].D.map(d => d.ex.filter(e => !dopisane.has(`${k} ${e.id}`)).map(e => e.id + e.title)), SCIEZKI[k].QUIZ.map(q => q.nr)])), odcisk = [odciskZ(K.slice(0, 3)), odciskZ(K), sha([...dopisane])].join(' ');
-if (odcisk !== 'a6597cca14 0cf6795d65 8fa587b9f8') throw Error('Zmieniła się lista ćwiczeń lub pytań: stare kody postępu przestaną pasować. Nowe ćwiczenia dopisz w dodane.js. Nowy odcisk: ' + odcisk);
+const odciskZ = K => sha(K.map(k => [SCIEZKI[k].D.map(d => [...d.ex, ...ZDJETE[k][d.nr - 1]].sort((a, b) => a.id.split('.')[1] - b.id.split('.')[1]).filter(e => !dopisane.has(`${k} ${e.id}`)).map(e => e.id + e.title)), SCIEZKI[k].QUIZ.map(q => q.nr)])), odcisk = [odciskZ(K.slice(0, 3)), odciskZ(K), sha([...dopisane])].join(' ');
+if (odcisk !== 'a6597cca14 0cf6795d65 6980094eae') throw Error('Zmieniła się lista ćwiczeń lub pytań: stare kody postępu przestaną pasować. Nowe ćwiczenia dopisz w dodane.js. Nowy odcisk: ' + odcisk);
 const json = JSON.stringify(SCIEZKI).replace(/</g, '\\u003c');
 const burst = (n, R, q) => Array.from({ length: n * 2 }, (_, i) => { const a = Math.PI * i / n, k = i % 2 ? q : R; return (50 + k * Math.sin(a)).toFixed(1) + ',' + (50 - k * Math.cos(a)).toFixed(1); }).join(' ');
 const html = r('szablon.html').replace('/*CSS*/', () => r('style.css')).replace('{{BURST}}', burst(24, 50, 37)).replace('{{MINI}}', burst(11, 50, 36))
