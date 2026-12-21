@@ -20,7 +20,10 @@ const KARK = 'inf04-arkusze', RE_ARK = /INF\.04-0\d-\d\d\.\d\d-SG/g;
 const arkZ = () => { try { return JSON.parse(localStorage.getItem(KARK)) || {}; } catch { return {}; } };
 const arkZapisz = x => { try { localStorage.setItem(KARK, JSON.stringify(x)); } catch {} };
 const ARKUSZE = new Set(Object.values(SCIEZKI).flatMap(s => s.D.flatMap(d => d.topics.flatMap(t => t.html.match(RE_ARK) || []))));
-const dzial = id => D[id.split(/[.-]/)[0] - 1];
+// Działy A–H to „Wiedza ogólna”: osobna część strony (#/ogolne), poza ścieżkami i bez ćwiczeń. Ich tematy mają numery typu C-3.
+const BO = '#/ogolne'; let OG = false; // OG: czy otwarta jest wiedza ogólna
+const ogolny = id => OGOLNE.find(s => s.nr === String(id).split('-')[0]);
+const dzial = id => ogolny(id) || D[id.split(/[.-]/)[0] - 1];
 // dział z arkuszami egzaminacyjnymi (bez ćwiczeń) ma własną pozycję w menu
 const ark = () => D.find(s => !s.ex.length), nauka = () => D.filter(s => s.ex.length);
 // wspólna góra każdego ekranu: tytuł, jedno zdanie i ewentualnie przyciski
@@ -31,8 +34,8 @@ const temat = (t, h = 'h3') => `<article class="temat" id="t${t.id}"><${h}>${esc
 const cw = (e, open, pow) => `<details class="cw${st.done[e.id] && !pow ? ' ok' : ''}" id="z${e.id.replace('.', '-')}" data-id="${e.id}"${pow ? ' data-pow="1"' : ''}${open ? ' open' : ''}><summary><b>${e.id}</b><strong>${esc(e.title)}</strong><small>${POZ[e.level]}</small>${burst}</summary><div class="ciało"></div></details>`;
 // link do tematu: zwykły adres, ale kliknięcie otwiera temat w okienku, żeby nie przerywać quizu ani ćwiczenia
 const tematy = id => dzial(id).topics.find(t => t.id === id);
-const doTeorii = (id, kl, tekst) => `<a class="${kl}" href="${B}/teoria/t${id}" data-teo="${id}">${tekst}</a>`;
-const teoQ = q => { if (!q.teo) return ''; if (q.sk === T) return ' ' + doTeorii(q.teo, 'teo-l', 'Teoria: ' + esc(tematy(q.teo).title));
+const doTeorii = (id, kl, tekst) => `<a class="${kl}" href="${ogolny(id) ? BO : B}/teoria/t${id}" data-teo="${id}">${tekst}</a>`;
+const teoQ = q => { if (!q.teo) return ''; if (q.sk === T || ogolny(q.teo)) return ' ' + doTeorii(q.teo, 'teo-l', 'Teoria: ' + esc(tematy(q.teo).title));
   const t = SCIEZKI[q.sk].D[q.teo.split('-')[0] - 1].topics.find(t => t.id === q.teo); return ` <a class="teo-l" href="#/${q.sk}/teoria/t${q.teo}">Teoria: ${esc(t.title)}</a>`; };
 function okienko(id) {
   const t = tematy(id), s = dzial(id), o = $('#okienko');
@@ -47,20 +50,22 @@ document.addEventListener('click', k => {
 function cialo(d) {
   const e = ALL.find(x => x.id === d.dataset.id), b = $('.ciało', d);
   if (b.innerHTML) return;
-  const n = Math.max(2, e.sol.split('\n').length + 1);
-  b.innerHTML = `<p>${e.text}</p><div class="edyt">${e.pre ? `<pre tabindex="0">${col(e.pre, e.lang)}</pre>` : ''}<textarea rows="${n}" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" aria-label="Twój kod: ${esc(e.title)}" placeholder="Wpisz brakujący kod"></textarea>${e.post ? `<pre tabindex="0">${col(e.post, e.lang)}</pre>` : ''}</div>
+  const n = Math.min(6, Math.max(2, e.sol.split('\n').length + 1)); // pole rośnie razem z kodem
+  b.innerHTML = `${e.text}<div class="edyt">${e.pre ? `<pre tabindex="0">${col(e.pre, e.lang)}</pre>` : ''}<textarea rows="${n}" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" aria-label="Twój kod: ${esc(e.title)}" placeholder="Wpisz brakujący kod"></textarea>${e.post ? `<pre tabindex="0">${col(e.post, e.lang)}</pre>` : ''}</div>
 <div class="akcje"><button class="btn gl" data-a="spr">Sprawdź</button><button class="btn" data-a="pod">Podpowiedź</button><button class="btn" data-a="roz"${st.done[e.id] && !d.dataset.pow ? '' : ' hidden'}>Rozwiązanie</button>${doTeorii(e.teo, 'btn', 'Teoria')}</div><div class="info" role="status"></div><div class="roz" hidden></div>`;
   const pow = !!d.dataset.pow, ta = $('textarea', b); ta.value = pow ? '' : st.kod[e.id] || '';
   const info = (t, ok) => { const i = $('.info', b); i.className = 'info' + (ok ? ' dobrze' : ok === 0 ? ' zle' : ''); i.innerHTML = t; };
   const zalicz = () => { st.done[e.id] = 1; save(); d.classList.add('ok'); licz(); };
   const check = () => { const r = sprawdz(ta.value, e); if (r.ok) { zalicz(); if (pow) { delete st.bc[e.id]; save(); liczB(); } info(pow ? 'Dobrze! Ćwiczenie znika z listy błędów.' : 'Dobrze! Ćwiczenie zaliczone.', 1); } else { st.bc[e.id] = 1; save(); info(esc(r.msg).replace(/([^.!?])$/, '$1.') + ' Popraw kod albo zobacz rozwiązanie.', 0); $('[data-a=roz]', b).hidden = false; } };
   let esc1 = false;
-  ta.oninput = () => { if (!pow) { st.kod[e.id] = ta.value; save(); } };
+  const rosnij = () => { ta.rows = Math.max(n, Math.min(24, ta.value.split('\n').length + 1)); }; rosnij();
+  ta.oninput = () => { rosnij(); if (!pow) { st.kod[e.id] = ta.value; save(); } };
   ta.onkeydown = k => {
     const put = s => { if (!document.execCommand('insertText', false, s)) { ta.setRangeText(s, ta.selectionStart, ta.selectionEnd, 'end'); ta.oninput(); } };
     if (k.key === 'Enter' && (k.ctrlKey || k.metaKey)) { k.preventDefault(); check(); }
     else if (k.key === 'Tab' && !k.shiftKey && !esc1) { k.preventDefault(); put('    '); }
     else if (k.key === 'Enter' && !k.isComposing) { k.preventDefault(); const l = ta.value.slice(0, ta.selectionStart).split('\n').pop(); put('\n' + l.match(/^\s*/)[0] + (/\{\s*$/.test(l) ? '    ' : '')); }
+    else if (k.key === '}' && ta.selectionStart === ta.selectionEnd && /(^|\n) *    $/.test(ta.value.slice(0, ta.selectionStart))) { k.preventDefault(); ta.selectionStart -= 4; put('}'); }
     esc1 = k.key === 'Escape';
   };
   b.onclick = k => {
@@ -172,7 +177,11 @@ const V = {
   wybor() {
     const odm = (n, a, b, c) => `${n} ${n === 1 ? a : n % 10 > 1 && n % 10 < 5 && (n % 100 < 10 || n % 100 > 20) ? b : c}`;
     main.innerHTML = `<section class="wyb"><div class="w"><div class="wita"><h1>Czego chcesz się uczyć?</h1><div class="znak" aria-hidden="true"><svg viewBox="0 0 100 100"><use href="#burst"/></svg><b>04</b></div></div><div class="tory">${Object.entries(SCIEZKI).map(([k, s]) => { const E = s.D.flatMap(x => x.ex), c = czytaj(k).done, n = E.filter(e => c[e.id]).length, [a, b] = s.nazwa.split(' ');
-      return `<a class="${k}" href="#/${k}"><div class="tg"><h2><span>${a}</span> <span>${b}</span></h2><span class="strz" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></div><p>${s.tech}</p><ul class="meta"><li>${odm(s.D.filter(x => x.ex.length).length, 'dział', 'działy', 'działów')}</li><li>${odm(s.QUIZ.length, 'pytanie', 'pytania', 'pytań')}</li></ul><div class="post"><span>Ćwiczenia: <b>${n} z ${E.length}</b></span><div class="bar" aria-hidden="true"><i style="width:${n / E.length * 100}%"></i></div></div><div class="ob" aria-hidden="true">${OBRAZ[k]()}</div></a>`; }).join('')}</div></div></section>`;
+      return `<a class="${k}" href="#/${k}"><div class="tg"><h2><span>${a}</span> <span>${b}</span></h2><span class="strz" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></div><p>${s.tech}</p><ul class="meta"><li>${odm(s.D.filter(x => x.ex.length).length, 'dział', 'działy', 'działów')}</li><li>${odm(s.QUIZ.length, 'pytanie', 'pytania', 'pytań')}</li></ul><div class="post"><span>Ćwiczenia: <b>${n} z ${E.length}</b></span><div class="bar" aria-hidden="true"><i style="width:${n / E.length * 100}%"></i></div></div><div class="ob" aria-hidden="true">${OBRAZ[k]()}</div></a>`; }).join('')}</div>
+<a class="ogk" href="${BO}"><div><h2>Wiedza ogólna</h2><p>Git, testowanie, sieci, systemy liczbowe, prawo i BHP</p></div><ul class="meta"><li>${odm(OGOLNE.length, 'dział', 'działy', 'działów')}</li><li>${odm(OGOLNE.flatMap(s => s.topics).length, 'temat', 'tematy', 'tematów')}</li></ul><span class="strz" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a></div></section>`;
+  },
+  ogolne() {
+    main.innerHTML = `<div class="w ogs">${gora('Wiedza ogólna', 'Teoria do pytań, które nie dotyczą jednej technologii.', `<div class="skroty"><a class="btn" href="${BO}/teoria">Cała teoria</a></div>`)}<div class="grid ogol">${OGOLNE.map(s => `<a class="cut" href="${BO}/dzial/${s.nr}"><div class="num">${s.nr}</div><h2>${esc(s.title)}</h2><span>${esc(s.desc)}</span><small>Tematy: ${s.topics.length}</small></a>`).join('')}</div></div>`;
   },
   start() {
     const n = ile(ALL), nast = ALL.find(e => !st.done[e.id]);
@@ -182,24 +191,25 @@ const V = {
 <div class="w"><h2 class="sek">Działy</h2><div class="skroty"><a class="btn" href="${B}/teoria">Cała teoria</a><a class="btn" href="${B}/teoria/sciaga">Ściąga</a><a class="btn" href="${B}/praktyka">Wszystkie ćwiczenia</a></div><div class="grid">${nauka().map(s => `<a class="cut" href="${B}/dzial/${s.nr}"><div class="num">${s.nr}</div><h2>${esc(s.title)}</h2><span>${esc(s.desc)}</span><small>Ćwiczenia: ${ile(s.ex)} z ${s.ex.length}</small><div class="bar" aria-hidden="true"><i style="width:${ile(s.ex) / s.ex.length * 100}%"></i></div></a>`).join('')}</div></div>`;
   },
   dzial(nr, cel) {
-    const s = D[nr - 1]; if (!s) return V.start();
-    const p = D[nr - 2], n = D[nr], pierwsze = s.ex.find(e => !st.done[e.id]);
-    const arkusze = !s.ex.length;
-    main.innerHTML = `<div class="w str dzial">${gora(arkusze ? esc(s.title) : `${s.nr}. ${esc(s.title)}`, esc(s.desc))}${arkusze ? '' : `<div class="zakl" role="group" aria-label="Części działu"><a href="${B}/dzial/${nr}/teoria" data-z="teoria">Teoria</a><a href="${B}/dzial/${nr}/zadania" data-z="zadania">Ćwiczenia <span data-licz="${nr}"></span></a></div>`}
-${arkusze ? '' : '<h2 class="sek" id="teoria">Teoria</h2>'}${s.topics.map(t => temat(t)).join('')}
+    const L = OG ? OGOLNE : D, B1 = OG ? BO : B, i = OG ? L.indexOf(ogolny(nr)) : nr - 1, s = L[i]; if (!s) return OG ? V.ogolne() : V.start();
+    const p = L[i - 1], n = L[i + 1], pierwsze = s.ex.find(e => !st.done[e.id]);
+    const arkusze = s === ark(), sama = !s.ex.length; // sama: tylko teoria, bez zakładek
+    main.innerHTML = `<div class="w str dzial">${gora(arkusze ? esc(s.title) : `${s.nr}. ${esc(s.title)}`, esc(s.desc))}${sama ? '' : `<div class="zakl" role="group" aria-label="Części działu"><a href="${B}/dzial/${nr}/teoria" data-z="teoria">Teoria</a><a href="${B}/dzial/${nr}/zadania" data-z="zadania">Ćwiczenia <span data-licz="${nr}"></span></a></div>`}
+${sama ? '' : '<h2 class="sek" id="teoria">Teoria</h2>'}${s.topics.map(t => temat(t)).join('')}
 ${s.ex.length ? '<h2 class="sek" id="zadania">Ćwiczenia</h2>' : ''}${s.ex.map(e => cw(e, cel ? cel === e.id.replace('.', '-') : e === pierwsze)).join('')}
-<div class="dalej">${p ? `<a class="btn" href="${B}/dzial/${nr - 1}">← ${esc(p.title)}</a>` : '<span></span>'}${n ? `<a class="btn" href="${B}/${n.ex.length ? 'dzial/' + (+nr + 1) : 'arkusze'}">${esc(n.title)} →</a>` : `<a class="btn" href="${B}/powtorka">Powtórka →</a>`}</div></div>`;
+<div class="dalej">${p ? `<a class="btn" href="${B1}/dzial/${p.nr}">← ${esc(p.title)}</a>` : '<span></span>'}${n ? `<a class="btn" href="${B1}/${n === ark() ? 'arkusze' : 'dzial/' + n.nr}">${esc(n.title)} →</a>` : OG ? '' : `<a class="btn" href="${B}/powtorka">Powtórka →</a>`}</div></div>`;
     if (arkusze) arkWidok();
     $$('.cw[open]').forEach(cialo); licz(); zakladka();
     return cel && (document.getElementById(cel) || document.getElementById('z' + cel));
   },
   teoria(cel) {
-    main.innerHTML = `<div class="w str">${gora('Cała teoria', `Wszystkie tematy po kolei. Wpisz słowo w pole Szukaj, np. ${SCIEZKI[T].slowo}, żeby szybko coś znaleźć.`)}<div class="teo"><div class="spis"><input id="szukaj" type="search" placeholder="Szukaj" aria-label="Szukaj w teorii, ćwiczeniach i pytaniach"><div>${nauka().map(s => `<details data-s="${s.nr}"><summary>${s.nr}. ${esc(s.title)}</summary><div>${s.topics.map(t => `<a data-t="${t.id}" href="${B}/teoria/t${t.id}">${esc(t.title)}</a>`).join('')}</div></details>`).join('')}<a class="do-sc" href="${B}/teoria/sciaga">Ściąga</a></div></div>
-<div id="tresc">${nauka().map(s => `<section data-s="${s.nr}"><h2 class="sek">${s.nr}. ${esc(s.title)}</h2>${s.topics.map(t => temat(t)).join('')}</section>`).join('')}<section id="sciaga"><h2 class="sek">Ściąga</h2><p>Kliknij linię, żeby ją skopiować.</p><div class="sciaga">${SCIAGA.map(([t, r]) => `<section><h3>${t}</h3>${r.map(x => `<button type="button" data-kop="${esc(x[1])}"><span>${esc(x[0])}</span><code>${esc(x[1])}</code></button>`).join('')}</section>`).join('')}</div></section><div id="inne"></div><div class="info" id="brak" hidden>Nic nie znaleziono. Wpisz krótsze słowo.</div></div></div></div>`;
+    const L = OG ? OGOLNE : nauka(), B1 = OG ? BO : B;
+    main.innerHTML = `<div class="w str">${gora('Cała teoria', `Wszystkie tematy po kolei. Wpisz słowo w pole Szukaj, np. ${OG ? 'commit' : SCIEZKI[T].slowo}, żeby szybko coś znaleźć.`)}<div class="teo"><div class="spis"><input id="szukaj" type="search" placeholder="Szukaj" aria-label="${OG ? 'Szukaj w teorii' : 'Szukaj w teorii, ćwiczeniach i pytaniach'}"><div>${L.map(s => `<details data-s="${s.nr}"><summary>${s.nr}. ${esc(s.title)}</summary><div>${s.topics.map(t => `<a data-t="${t.id}" href="${B1}/teoria/t${t.id}">${esc(t.title)}</a>`).join('')}</div></details>`).join('')}${OG ? '' : `<a class="do-sc" href="${B}/teoria/sciaga">Ściąga</a>`}</div></div>
+<div id="tresc">${L.map(s => `<section data-s="${s.nr}"><h2 class="sek">${s.nr}. ${esc(s.title)}</h2>${s.topics.map(t => temat(t)).join('')}</section>`).join('')}${OG ? '' : `<section id="sciaga"><h2 class="sek">Ściąga</h2><p>Kliknij linię, żeby ją skopiować.</p><div class="sciaga">${SCIAGA.map(([t, r]) => `<section><h3>${t}</h3>${r.map(x => `<button type="button" data-kop="${esc(x[1])}"><span>${esc(x[0])}</span><code>${esc(x[1])}</code></button>`).join('')}</section>`).join('')}</div></section>`}<div id="inne"></div><div class="info" id="brak" hidden>Nic nie znaleziono. Wpisz krótsze słowo.</div></div></div></div>`;
     const tem = $$('.temat').map(x => [x, x.textContent.toLowerCase()]);
     $('#szukaj').oninput = k => { const q = k.target.value.trim().toLowerCase(); let jest = 0;
       tem.forEach(([x, t]) => { const ok = t.includes(q); x.hidden = !ok; jest += ok; $(`[data-t="${x.id.slice(1)}"]`).hidden = !ok; });
-      $$('[data-s]').forEach(s => { s.hidden = !$$(s.tagName === 'DETAILS' ? 'a' : '.temat', s).some(x => !x.hidden); if (s.tagName === 'DETAILS') s.open = !!q; }); $('#sciaga').hidden = !!q; const i = inne(q); $('#inne').innerHTML = i; $('#brak').hidden = !!(jest || i); };
+      $$('[data-s]').forEach(s => { s.hidden = !$$(s.tagName === 'DETAILS' ? 'a' : '.temat', s).some(x => !x.hidden); if (s.tagName === 'DETAILS') s.open = !!q; }); if ($('#sciaga')) $('#sciaga').hidden = !!q; const i = OG ? '' : inne(q); $('#inne').innerHTML = i; $('#brak').hidden = !!(jest || i); };
     const x = cel && document.getElementById(cel); if (x && cel[0] === 't') $(`details[data-s="${dzial(cel.slice(1)).nr}"]`).open = true; else $('.spis details').open = true;
     return x;
   },
@@ -370,28 +380,30 @@ function idz() {
   if ($('#okienko').open) $('#okienko').close(); if ($('#ustaw').open && ost !== '#') $('#ustaw').close();
   let [, t = '', v = '', a, b] = h.split('/');
   if (/^(dzial|teoria|praktyka|powtorka|arkusze)$/.test(t)) return location.replace('#/mobilne/' + h.slice(2)); // stare adresy
-  if (!SCIEZKI[t]) t = v = '';
-  if (t && t !== T) ustaw(t);
+  OG = t === 'ogolne';
+  if (OG) { if (!T) ustaw('mobilne'); if (v !== 'dzial' && v !== 'teoria') v = ''; }
+  else if (!SCIEZKI[t]) t = v = '';
+  if (t && !OG && t !== T) ustaw(t);
   const klucz = t + '/' + v + (v === 'dzial' || v === 'powtorka' ? a : '');
   let cel;
   if (klucz === ost && v === 'dzial' && b) { cel = document.getElementById(b) || document.getElementById('z' + b); if (cel?.matches('.cw')) cel.open = true; }
   else if (klucz === ost && v === 'teoria' && a) cel = document.getElementById(a);
-  else { cel = v === 'arkusze' ? V.dzial(ark().nr, a) : v === 'dzial' ? V.dzial(+a, b) : v === 'teoria' ? V.teoria(a) : v === 'praktyka' ? V.praktyka() : v === 'powtorka' ? V.powtorka(a) : t ? V.start() : V.wybor(); lin(); sia(); gri(); if (ost !== '') main.focus({ preventScroll: true }); }
+  else { cel = v === 'arkusze' ? V.dzial(ark().nr, a) : v === 'dzial' ? V.dzial(a, b) : v === 'teoria' ? V.teoria(a) : v === 'praktyka' ? V.praktyka() : v === 'powtorka' ? V.powtorka(a) : OG ? V.ogolne() : t ? V.start() : V.wybor(); lin(); sia(); gri(); if (ost !== '') main.focus({ preventScroll: true }); }
   ost = klucz;
   const akt = v === 'powtorka' || v === 'arkusze' ? v : v === 'dzial' && +a === ark()?.nr ? 'arkusze' : 'dzial', S = SCIEZKI[t];
-  document.body.classList.toggle('bez', !t);
+  document.body.classList.toggle('bez', !t); document.body.classList.toggle('og', OG);
   $$('.tor a').forEach(x => x.dataset.t === t ? x.setAttribute('aria-current', 'true') : x.removeAttribute('aria-current'));
-  if (S) $('#torn').textContent = $(`.tor a[data-t=${t}] b`).textContent; $('.tor').open = false;
+  if (t) $('#torn').textContent = $(`.tor a[data-t=${t}] b`).textContent; $('.tor').open = false;
   $$('nav a').forEach(x => x.href = B + (x.dataset.v === 'dzial' ? '' : '/' + x.dataset.v));
   $$('nav a').forEach(x => x.dataset.v === akt ? x.setAttribute('aria-current', 'page') : x.removeAttribute('aria-current'));
-  document.title = (v === 'arkusze' ? 'Arkusze · ' : v === 'dzial' && D[a - 1] ? D[a - 1].title + ' · ' : '') + (S ? 'INF.04 ' + S.tytul : 'INF.04 Aplikacje');
+  document.title = (v === 'arkusze' ? 'Arkusze · ' : v === 'dzial' && a && (OG ? ogolny(a) : D[a - 1]) ? dzial(a).title + ' · ' : '') + (OG ? 'INF.04 Wiedza ogólna' : S ? 'INF.04 ' + S.tytul : 'INF.04 Aplikacje');
   cel ? cel.scrollIntoView() : scrollTo(0, 0);
   if (doSzukania && $('#szukaj')) { doSzukania = false; $('#szukaj').focus({ preventScroll: true }); }
 }
 document.addEventListener('click', k => { const a = k.target.closest('a[href^="#/"]'); if (a && a.getAttribute('href') === location.hash) idz(); });
 addEventListener('hashchange', idz);
 let doSzukania = false;
-const szukaj = () => { if (!T) return; if (location.hash.split('/')[2] === 'teoria' && $('#szukaj')) { $('#szukaj').focus(); $('#szukaj').scrollIntoView({ block: 'center' }); } else { doSzukania = true; location.hash = B + '/teoria'; } };
+const szukaj = () => { if (!T) return; if (location.hash.split('/')[2] === 'teoria' && $('#szukaj')) { $('#szukaj').focus(); $('#szukaj').scrollIntoView({ block: 'center' }); } else { doSzukania = true; location.hash = (OG ? BO : B) + '/teoria'; } };
 $('#szukb').onclick = szukaj;
 // lista ścieżek zamyka się po kliknięciu obok albo klawiszem Esc
 document.addEventListener('click', k => { const d = $('.tor'); if (d.open && !d.contains(k.target)) d.open = false; });

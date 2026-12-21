@@ -11,7 +11,7 @@ function md(src) {
     const l = L[0]; let m;
     if (!l.trim()) L.shift();
     else if (m = l.match(/^```(\w+)/)) { L.shift(); const c = []; while (!L[0].startsWith('```')) c.push(L.shift()); L.shift(); out.push(pre(c.filter(x => !x.startsWith('//!')).join('\n'), m[1])); }
-    else if (m = l.match(/^\[\[(\w+)\]\]/)) { L.shift(); out.push(FIG[m[1]]); }
+    else if (m = l.match(/^\[\[(\w+)\]\]/)) { L.shift(); if (!FIG[m[1]]) throw Error('Brak rysunku: ' + m[1]); out.push(FIG[m[1]]); }
     else if (l[0] === '|') { const t = grab(/^\|/).map(x => x.slice(1, -1).split('|').map(c => inl(c.trim()))); out.push(`<div class="tab" tabindex="0"><table><thead><tr>${t[0].map(c => `<th>${c}</th>`).join('')}</tr></thead><tbody>${t.slice(2).map(x => `<tr>${x.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`); }
     else if (m = l.match(/^:: (\S+)(?: \| (.+))?$/)) { L.shift(); const k = []; while (L.length && (!L[0].trim() || L[0].startsWith('```'))) { if (!L[0].trim()) { L.shift(); continue; } const f = L.shift().match(/^```(\w+)/)[1], c = []; while (!L[0].startsWith('```')) c.push(L.shift()); L.shift(); k.push(pre(c.filter(x => !x.startsWith('//!')).join('\n'), f)); }
       if (!k.length) throw Error('Po :: musi być kod: ' + l); out.push(`<div class="ramka${m[1] === 'Składnia' ? ' skl' : ''}"><div class="ramka-g"><b>${esc(m[1])}</b>${m[2] ? `<p>${inl(m[2])}</p>` : ''}</div>${k.join('')}</div>`); }
@@ -24,7 +24,7 @@ function md(src) {
   return out.join('\n');
 }
 const dzialy = dir => require('./parse')(path.join(__dirname, dir)).map(s => ({ nr: s.nr, title: s.title, desc: s.desc, topics: s.topics.map(t => ({ id: t.id, title: t.title, html: md(t.md) })),
-  ex: s.ex.map(({ env, ...e }) => ({ ...e, text: inl(e.text), hint: inl(e.hint) })), usun: s.usun.map(u => u.id) }));
+  ex: s.ex.map(({ env, ...e }) => ({ ...e, text: /^(- |\d+\. )/m.test(e.text) ? md(e.text) : `<p>${inl(e.text)}</p>`, hint: inl(e.hint) })), usun: s.usun.map(u => u.id) }));
 const SCIEZKI = {
   mobilne: { klucz: 'inf04-android', nazwa: 'Aplikacje mobilne', tech: 'Android Studio i Java', tytul: 'Android Java', naglowek: 'Android Studio Java', slowo: 'Toast', opis: 'Teoria i krótkie ćwiczenia z pisania kodu do egzaminu INF.04.',
     D: dzialy('tresc'), ...require('./powtorka'), ...require('./pytania') },
@@ -36,8 +36,13 @@ const SCIEZKI = {
   konsola: { klucz: 'inf04-konsola', nazwa: 'Aplikacje konsolowe', tech: 'C# w Visual Studio', tytul: 'Konsola C#', naglowek: 'Konsola C#', slowo: 'sortowanie', opis: 'Teoria i krótkie ćwiczenia z C#, algorytmów i klas do egzaminu INF.04.',
     D: dzialy('tresc-konsola'), ...require('./powtorka-konsola'), ...require('./pytania-konsola') }
 };
-for (const [k, p] of Object.entries(require('./powiazania'))) {
-  const { D, QUIZ } = SCIEZKI[k], jest = new Set(D.flatMap(s => s.topics.map(t => t.id))), teo = t => { if (!jest.has(t)) throw Error(`${k}: nie ma tematu ${t}`); return t; };
+// Wiedza ogólna: działy A–H, osobna część strony poza ścieżkami, bez ćwiczeń
+const OGOLNE = dzialy('tresc-ogolna').map(s => { const l = 'ABCDEFGH'[s.nr - 1]; return { ...s, nr: l, topics: s.topics.map(t => ({ ...t, id: t.id.replace(/^\d+/, l) })) }; });
+const PYTANIA = require('./pytania-inne'), { ogolne, ...POW } = require('./powiazania'), jestO = OGOLNE.flatMap(s => s.topics.map(t => t.id));
+for (const [t, nry] of Object.entries(ogolne.pyt)) for (const nr of nry) { const q = PYTANIA.INNE.find(q => q.nr === nr); if (!q || q.teo || !jestO.includes(t)) throw Error(`ogólne: pytanie ${nr}, temat ${t}`); q.teo = t; }
+{ const bez = PYTANIA.INNE.filter(q => !q.teo).map(q => q.nr); if (bez.length) throw Error('Pytania ogólne bez teorii: ' + bez.join(', ')); }
+for (const [k, p] of Object.entries(POW)) {
+  const { D, QUIZ } = SCIEZKI[k], jest = new Set([...D.flatMap(s => s.topics.map(t => t.id)), ...jestO]), teo = t => { if (!jest.has(t)) throw Error(`${k}: nie ma tematu ${t}`); return t; };
   for (const s of D) { if (p.cw[s.nr].length !== s.ex.length) throw Error(`${k}: dział ${s.nr}, zła liczba powiązań`); s.ex.forEach((e, i) => { const t = p.cw[s.nr][i]; e.teo = teo(typeof t === 'string' ? t : `${s.nr}-${t}`); }); }
   for (const [t, nry] of Object.entries(p.pyt)) for (const nr of nry) { const q = QUIZ.find(q => q.nr === nr); if (!q || q.teo) throw Error(`${k}: pytanie ${nr}`); q.teo = teo(t); }
 }
@@ -50,7 +55,7 @@ if (odcisk !== 'a6597cca14 0cf6795d65 6980094eae') throw Error('Zmieniła się l
 const json = JSON.stringify(SCIEZKI).replace(/</g, '\\u003c');
 const burst = (n, R, q) => Array.from({ length: n * 2 }, (_, i) => { const a = Math.PI * i / n, k = i % 2 ? q : R; return (50 + k * Math.sin(a)).toFixed(1) + ',' + (50 - k * Math.cos(a)).toFixed(1); }).join(' ');
 const html = r('szablon.html').replace('/*CSS*/', () => r('style.css')).replace('{{BURST}}', burst(24, 50, 37)).replace('{{MINI}}', burst(11, 50, 36))
-  .replace('/*JS*/', () => [r('sprawdzanie.js'), `const SCIEZKI = ${json}, DODANE = ${JSON.stringify(DODANE)}, { INNE, TEMATY_INNE } = ${JSON.stringify(require('./pytania-inne')).replace(/</g, '\\u003c')};`, r('app.js')].join('\n').replace(/<\/script/g, '<\\/script'));
+  .replace('/*JS*/', () => [r('sprawdzanie.js'), `const SCIEZKI = ${json}, DODANE = ${JSON.stringify(DODANE)}, OGOLNE = ${JSON.stringify(OGOLNE).replace(/</g, '\\u003c')}, { INNE, TEMATY_INNE } = ${JSON.stringify(PYTANIA).replace(/</g, '\\u003c')};`, r('app.js')].join('\n').replace(/<\/script/g, '<\\/script'));
 fs.writeFileSync(path.join(__dirname, '../index.html'), html);
 // Działanie bez internetu. Nowa wersja strony zmienia nazwę pamięci podręcznej, więc przeglądarka pobierze ją od nowa.
 const wersja = require('crypto').createHash('sha1').update(html).digest('hex').slice(0, 10);

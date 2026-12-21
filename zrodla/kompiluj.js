@@ -1,7 +1,7 @@
 // Sprawdza cały kod ze strony prawdziwym kompilatorem Androida.
 // Użycie: node kompiluj.js <folder roboczy> <projekt wzorcowy Android Studio>
 const fs = require('fs'), path = require('path'), { execFileSync } = require('child_process');
-const D = require('./parse')(); const [out, base] = process.argv.slice(2);
+const D = require('./parse')(), { warianty } = require('./sprawdzanie'); const [out, base] = process.argv.slice(2);
 const P = path.join(out, 'apk'); fs.rmSync(P, { recursive: true, force: true }); fs.mkdirSync(P, { recursive: true });
 for (const f of ['gradle', 'gradlew', 'gradle.properties', 'local.properties', 'settings.gradle.kts', 'build.gradle.kts']) fs.cpSync(path.join(base, f), path.join(P, f), { recursive: true });
 const w = (f, s) => { f = path.join(P, 'app', f); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, s); };
@@ -35,7 +35,7 @@ for (const s of D) {
   for (const t of s.topics) { let i = 0; for (const m of t.md.matchAll(/```(\w+) (\w)(?: (\w+))?\n([\s\S]*?)```/g)) {
     const id = `th${t.id}_${++i}`, env = [...m[4].matchAll(/^\/\/! (.+)$/gm)].map(x => x[1].replace(/(\w+) = ([^;,]+)(?=[;,])/g, '$1 = $2')).join('\n'), code = m[4].replace(/^\/\/! .+\n/gm, '');
     m[1] === 'java' ? java(id, m[2], code, env) : xml(id, m[2], code, m[3]); } }
-  for (const e of s.ex) [e.sol, ...e.alt].forEach((sol, i) => {
+  for (const e of s.ex) warianty(e).forEach((sol, i) => {
     const code = [e.pre, sol, e.post].filter(Boolean).join('\n'), id = `ex${e.id}_${i}`;
     e.lang === 'java' ? java(id, e.kind, code, e.env) : xml(id, e.kind, code); });
 }

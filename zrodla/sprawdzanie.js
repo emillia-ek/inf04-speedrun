@@ -5,11 +5,14 @@ const Kod = (() => {
   const KEYCS = /^(public|private|protected|static|readonly|const|class|partial|override|event|new|return|if|else|while|for|foreach|in|is|as|out|ref|try|catch|finally|throw|switch|case|default|break|continue|do|struct|interface|abstract|virtual|sealed|enum|where|void|int|double|float|long|decimal|char|byte|bool|string|object|var|this|base|null|true|false|using|namespace|get|set|value|nameof)$/;
   const KEYJS = /^(import|from|export|default|const|let|var|function|return|if|else|for|of|in|new|class|extends|constructor|private|implements|this|super|null|undefined|true|false|async|await|try|catch|throw|typeof)$/;
   const KEYSQL = /^(select|insert|into|values|update|set|delete|from|where|order|by|and|or|join|on|limit)$/i;
+  const KEYCPP = /^(public|private|protected|virtual|friend|class|struct|enum|union|new|return|if|else|while|for|do|switch|case|default|break|try|catch|throw|void|int|double|float|long|short|char|bool|unsigned|string|vector|this|true|false|const|include|using|namespace)$/, KEYPY = /^(def|class|return|if|elif|else|for|while|in|try|except|finally|raise|import|from|True|False|None|and|or|not)$/;
   const col = (src, lang) => {
+    if (lang === 'py') return src.replace(/(#.*)|("[^"\n]*"|'[^'\n]*')|(\b\d[\d.]*\b)|([A-Za-zÀ-ž_]\w*)|([^])/g, (m, c, s, n, w) => c ? `<i>${esc(c)}</i>` : s || n ? `<s>${esc(m)}</s>` : w && KEYPY.test(w) ? `<b>${w}</b>` : esc(m));
+    if (lang === 'sh') return src.replace(/("[^"\n]*")|(^(?:git|npm|npx|node)\b)|([^])/gm, (m, s, w) => s ? `<s>${esc(s)}</s>` : w ? `<b>${w}</b>` : esc(m));
     if (/^(js|jsx|ts|json|sql|prisma)$/.test(lang)) return src.replace(/(\/\/.*|\/\*[^]*?\*\/)|("(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`[^`]*`)|(@\w+)|(<\/?[A-Za-z][\w.]*|<\/?>|\/>)|(\b\d[\d.]*)|([A-Za-zÀ-ž_$][\wÀ-ž$]*)|([^])/g, (m, c, s, a, t, n, w) =>
       c ? `<i>${esc(c)}</i>` : s ? `<s>${esc(s)}</s>` : a ? `<u>${a}</u>` : t ? `<b>${esc(t)}</b>` : n ? `<s>${n}</s>` : w ? ((lang === 'sql' ? KEYSQL : lang === 'prisma' ? /^(generator|datasource|model)$/ : KEYJS).test(w) ? `<b>${w}</b>` : w) : esc(m));
-    if (lang === 'java' || lang === 'cs') return src.replace(/(\/\/.*|\/\*[^]*?\*\/)|(\$"(?:\{(?:[^{}"]|"[^"]*")*\}|\\.|[^"\\{])*"|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\\n])')|(@\w+)|(\b\d[\d.]*f?\b)|([A-Za-zÀ-ž_]\w*)|([^])/g, (m, c, s, a, n, w) =>
-      c ? `<i>${esc(c)}</i>` : s ? `<s>${esc(s)}</s>` : a ? `<u>${a}</u>` : n ? `<s>${n}</s>` : w ? ((lang === 'cs' ? KEYCS : KEY).test(w) ? `<b>${w}</b>` : w) : esc(m));
+    if (lang === 'java' || lang === 'cs' || lang === 'cpp') return src.replace(/(\/\/.*|\/\*[^]*?\*\/)|(\$"(?:\{(?:[^{}"]|"[^"]*")*\}|\\.|[^"\\{])*"|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\\n])')|(@\w+)|(\b\d[\d.]*f?\b)|([A-Za-zÀ-ž_]\w*)|([^])/g, (m, c, s, a, n, w) =>
+      c ? `<i>${esc(c)}</i>` : s ? `<s>${esc(s)}</s>` : a ? `<u>${a}</u>` : n ? `<s>${n}</s>` : w ? ((lang === 'cs' ? KEYCS : lang === 'cpp' ? KEYCPP : KEY).test(w) ? `<b>${w}</b>` : w) : esc(m));
     if (/^(xml|xaml|html)$/.test(lang)) return src.replace(/(<!--[^]*?-->)|("[^"]*")|(<\/?[\w.-]+|\/?>)|([*#()[\]\w:.-]+)(?==)|([^])/g, (m, c, s, t, a) =>
       c ? `<i>${esc(c)}</i>` : s ? `<s>${esc(s)}</s>` : t ? `<b>${esc(t)}</b>` : a ? `<u>${a}</u>` : esc(m));
     return esc(src);
@@ -60,6 +63,15 @@ const Kod = (() => {
     }
     let d = 0, k = s; for (; k < a.length; k++) { if (OTW[a[k].t]) d++; else if (ZAM[a[k].t] && --d < 0) return k; else if (!d && a[k].t === ';') return k + 1; } return k;
   };
+  // if, else i pętle bez klamer → z klamrami
+  const klamry = a => {
+    for (let i = 0; i < a.length; i++) {
+      let s = a[i].t === 'else' ? i + 1 : -1;
+      if (/^(if|while|for|foreach)$/.test(a[i].t) && a[i + 1]?.t === '(') { const e = match(a, i + 1); if (e > 0) s = e + 1; }
+      if (s < 0 || !a[s] || /^[{;]$/.test(a[s].t) || (a[i].t === 'else' && a[s].t === 'if')) continue;
+      const e = instr(a, s); a.splice(e, 0, { t: '}', line: a[e - 1].line }); a.splice(s, 0, { t: '{', line: a[s].line });
+    }
+  };
   const canonCs = a => {
     for (let i = 0; i < a.length; i++) if (a[i].t.startsWith('$"')) a.splice(i, 1, ...wstaw(a[i]));
     for (let i = 0; i < a.length; i++) {
@@ -81,14 +93,18 @@ const Kod = (() => {
       if (is(a, i, 'is', 'null')) a[i] = { ...a[i], t: '==', src: 'is' };
       if (is(a, i, 'return', '(')) { const e = match(a, i + 1); if (e > 0 && a[e + 1]?.t === ';') { a.splice(e, 1); a.splice(i + 1, 1); } }
     }
-    // if, else i pętle bez klamer
+    klamry(a);
+    skroty(a);
     for (let i = 0; i < a.length; i++) {
-      let s = a[i].t === 'else' ? i + 1 : -1;
-      if (/^(if|while|for|foreach)$/.test(a[i].t) && a[i + 1]?.t === '(') { const e = match(a, i + 1); if (e > 0) s = e + 1; }
-      if (s < 0 || !a[s] || /^[{;]$/.test(a[s].t) || (a[i].t === 'else' && a[s].t === 'if')) continue;
-      const e = instr(a, s); a.splice(e, 0, { t: '}', line: a[e - 1].line }); a.splice(s, 0, { t: '{', line: a[s].line });
+      if (!is(a, i + 1, '=', 'new')) continue;
+      if (a[i + 3]?.t === '(') { // Typ x = new() → Typ x = new Typ()
+        let s = i - 1; if (a[s]?.t === '>') { let d = 0; do { d += a[s].t === '>' ? 1 : a[s].t === '<' ? -1 : 0; s--; } while (s > 0 && d); }
+        if (s >= 0) a.splice(i + 3, 0, ...a.slice(s, i));
+      } else if (a[i - 1]?.t === 'var') { let e = i + 3; while (a[e] && a[e].t !== '(') e++; a.splice(i - 1, 1, ...a.slice(i + 3, e)); }
     }
-    // x = x + 2 → x += 2, x += 1 i ++x → x++
+  };
+  // x = x + 2 → x += 2, x += 1 i ++x → x++
+  const skroty = a => {
     const pocz = i => i < 0 || /^[;{})]$/.test(a[i].t);
     for (let i = 0; i < a.length; i++) {
       if (!pocz(i - 1)) continue;
@@ -100,13 +116,6 @@ const Kod = (() => {
       a.splice(e, n + 2, ...(/[-+]/.test(op.t) ? [{ ...op, t: op.t + '=' }] : [op, { ...op, t: '=' }]));
     }
     for (let i = 1; i < a.length; i++) if (/^[-+]=$/.test(a[i].t) && a[i + 1]?.t === '1' && /^[;)]$/.test(a[i + 2]?.t || ';')) a.splice(i, 2, { ...a[i], t: a[i].t[0].repeat(2) });
-    for (let i = 0; i < a.length; i++) {
-      if (!is(a, i + 1, '=', 'new')) continue;
-      if (a[i + 3]?.t === '(') { // Typ x = new() → Typ x = new Typ()
-        let s = i - 1; if (a[s]?.t === '>') { let d = 0; do { d += a[s].t === '>' ? 1 : a[s].t === '<' ? -1 : 0; s--; } while (s > 0 && d); }
-        if (s >= 0) a.splice(i + 3, 0, ...a.slice(s, i));
-      } else if (a[i - 1]?.t === 'var') { let e = i + 3; while (a[e] && a[e].t !== '(') e++; a.splice(i - 1, 1, ...a.slice(i + 3, e)); }
-    }
   };
   const canon = (src, cs) => {
     let a = tok(src).filter(x => x.t !== 'final');
@@ -130,14 +139,7 @@ const Kod = (() => {
       if (be !== end - 1) continue;
       a.splice(i, end - i + 1, ...a.slice(p, pe + 1), { t: '->', line: a[i].line }, ...a.slice(pe + 1, be + 1));
     }
-    // if/else/while bez klamer → z klamrami
-    for (let i = 0; i < a.length; i++) {
-      let s = -1;
-      if (cs) break;
-      if (/^(if|while)$/.test(a[i].t) && a[i + 1]?.t === '(') { const e = match(a, i + 1); if (e > 0) s = e + 1; }
-      if (a[i].t === 'else') s = i + 1;
-      if (s > 0 && a[s] && a[s].t !== '{' && a[s].t !== 'if') { let e = s; while (a[e] && a[e].t !== ';') e++; if (a[e]) { a.splice(e + 1, 0, { t: '}', line: a[e].line }); a.splice(s, 0, { t: '{', line: a[s].line }); } }
-    }
+    if (!cs) { klamry(a); skroty(a); }
     // parametry lambdy: bez typów i nazw
     let n = 0;
     for (let i = 0; i < a.length; i++) {
@@ -193,6 +195,8 @@ const Kod = (() => {
     }
     // nawiasy wokół JSX
     for (let i = 0; i < a.length; i++) if (a[i].t === '(' && a[i + 1]?.t === '<' && /^(return|->|&&|\|\||\?|:|=)$/.test(a[i - 1]?.t)) { const e = para(a, i); if (e > 0) { a.splice(e, 1); a.splice(i, 1); } }
+    // { a: a } → { a }, zanim parametry funkcji zmienią nazwy
+    for (let i = a.length - 1; i > 1; i--) if (a[i].t === ':' && a[i - 1].t === a[i + 1]?.t && ID.test(a[i - 1].t) && /^[{,]$/.test(a[i - 2].t) && /^[},]$/.test(a[i + 2]?.t)) a.splice(i, 2);
     // funkcje strzałkowe
     let n = 0;
     for (let i = 0; i < a.length; i++) {
@@ -210,7 +214,7 @@ const Kod = (() => {
       if (a[i + 1]?.t === '{') {
         const e = para(a, i + 1); if (e < 0) continue;
         const c = a.slice(i + 2, e); if (c.at(-1)?.t === ';') c.pop();
-        if (!c.length || koniec(c, 0, ';') !== c.length) continue;
+        if (!c.length || koniec(c, 0, c[0].t === 'return' ? ';;' : ';') !== c.length) continue; // po return podział na linie nie ma znaczenia
         if (c[0].t === 'return' && c.length > 1) a.splice(i + 1, e - i, ...(c[1].t === '{' ? [w('(', c[1].line), ...c.slice(1), w(')', c.at(-1).line)] : c.slice(1)));
         else if (/^(set[A-Z]\w*|\$|console)$/.test(c[0].t) || (a[s - 1]?.t === '{' && a[s - 2]?.t === '=' && /^on[A-Z]/.test(a[s - 3]?.t)) && !/^(if|const|let|return)$/.test(c[0].t)) a.splice(i + 1, e - i, ...c);
       }
@@ -311,17 +315,23 @@ const Kod = (() => {
     if (fw.length === 1) { const r = cmpA(fu[0].a, fw[0].a); if (r) return { msg: r }; }
     return { msg: `Znaczniki są dobre. Sprawdź nazwy atrybutów, wartości${kolej ? ' i kolejność elementów' : ' i tekst w środku'}.` };
   };
+  // wszystkie poprawne zapisy: rozwiązanie i alt z każdą kombinacją zamienników z --lub
+  const warianty = ex => {
+    let W = [ex.sol, ...ex.alt];
+    for (const [a, ...b] of ex.lub || []) W = [...new Set(W.flatMap(w => w.includes(a) ? [w, ...b.map(x => w.split(a).join(x))] : [w]))];
+    return W;
+  };
   const sprawdz = (odp, ex) => {
     if (!odp.trim()) return { msg: 'Najpierw wpisz kod.' };
-    const W = [ex.sol, ...ex.alt], L = ex.lang;
+    const W = warianty(ex), L = ex.lang;
     if (L === 'java' || L === 'cs') return java(odp, W, L === 'cs');
-    if (L === 'jsx' && ex.kind === 'a') return sprawdz(`<x ${odp} />`, { ...ex, kind: 'm', sol: `<x ${ex.sol} />`, alt: ex.alt.map(x => `<x ${x} />`) });
+    if (L === 'jsx' && ex.kind === 'a') return sprawdz(`<x ${odp} />`, { ...ex, kind: 'm', sol: `<x ${ex.sol} />`, alt: W.slice(1).map(x => `<x ${x} />`), lub: [] });
     if (/^(js|jsx|ts)$/.test(L)) { let r; for (const w of W) { const x = porownaj(canonJsU(odp, w), [canonJs(w)]); if (x.ok) return x; r = r || x; } return W.length > 1 && !/^Prawie/.test(r.msg) ? porownaj(canonJsU(odp, ex.sol), W.map(canonJs)) : r; }
     if (L === 'sql') return porownaj(canonSql(odp), W.map(canonSql));
     if (L === 'prisma') return porownaj(tokJs(odp), W.map(tokJs));
     if (L === 'sh') return porownaj(canonSh(odp), W.map(canonSh));
     return xml(odp, W, ex.kind, L);
   };
-  return { esc, col, sprawdz };
+  return { esc, col, sprawdz, warianty };
 })();
 if (typeof module !== 'undefined') module.exports = Kod;
