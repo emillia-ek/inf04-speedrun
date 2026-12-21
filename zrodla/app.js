@@ -18,6 +18,8 @@ const ile = ex => ex.filter(e => st.done[e.id]).length;
 const dzial = id => D[id.split(/[.-]/)[0] - 1];
 // dział z arkuszami egzaminacyjnymi (bez ćwiczeń) ma własną pozycję w menu
 const ark = () => D.find(s => !s.ex.length), nauka = () => D.filter(s => s.ex.length);
+// wspólna góra każdego ekranu: tytuł, jedno zdanie i ewentualnie przyciski
+const gora = (h, p, x = '') => `<header class="gora"><h1 class="tyt">${h}</h1><p>${p}</p>${x}</header>`;
 const burst = '<svg viewBox="-6 -6 112 112" aria-hidden="true"><use href="#mini"/></svg>';
 
 const temat = (t, h = 'h3') => `<article class="temat" id="t${t.id}"><${h}>${esc(t.title)}</${h}>${t.html}</article>`;
@@ -44,9 +46,9 @@ function cialo(d) {
   b.innerHTML = `<p>${e.text}</p><div class="edyt">${e.pre ? `<pre tabindex="0">${col(e.pre, e.lang)}</pre>` : ''}<textarea rows="${n}" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" aria-label="Twój kod: ${esc(e.title)}" placeholder="Wpisz brakujący kod"></textarea>${e.post ? `<pre tabindex="0">${col(e.post, e.lang)}</pre>` : ''}</div>
 <div class="akcje"><button class="btn gl" data-a="spr">Sprawdź</button><button class="btn" data-a="pod">Podpowiedź</button><button class="btn" data-a="roz"${st.done[e.id] && !d.dataset.pow ? '' : ' hidden'}>Rozwiązanie</button>${doTeorii(e.teo, 'btn', 'Teoria')}</div><div class="info" role="status"></div><div class="roz" hidden></div>`;
   const pow = !!d.dataset.pow, ta = $('textarea', b); ta.value = pow ? '' : st.kod[e.id] || '';
-  const info = (t, ok) => { const i = $('.info', b); i.className = 'info' + (ok ? ' dobrze' : ''); i.innerHTML = t; };
+  const info = (t, ok) => { const i = $('.info', b); i.className = 'info' + (ok ? ' dobrze' : ok === 0 ? ' zle' : ''); i.innerHTML = t; };
   const zalicz = () => { st.done[e.id] = 1; save(); d.classList.add('ok'); licz(); };
-  const check = () => { const r = sprawdz(ta.value, e); if (r.ok) { zalicz(); if (pow) { delete st.bc[e.id]; save(); liczB(); } info(pow ? 'Dobrze! Ćwiczenie znika z listy błędów.' : 'Dobrze! Ćwiczenie zaliczone.', 1); } else { st.bc[e.id] = 1; save(); info(esc(r.msg)); $('[data-a=roz]', b).hidden = false; } };
+  const check = () => { const r = sprawdz(ta.value, e); if (r.ok) { zalicz(); if (pow) { delete st.bc[e.id]; save(); liczB(); } info(pow ? 'Dobrze! Ćwiczenie znika z listy błędów.' : 'Dobrze! Ćwiczenie zaliczone.', 1); } else { st.bc[e.id] = 1; save(); info(esc(r.msg).replace(/([^.!?])$/, '$1.') + ' Popraw kod albo zobacz rozwiązanie.', 0); $('[data-a=roz]', b).hidden = false; } };
   let esc1 = false;
   ta.oninput = () => { if (!pow) { st.kod[e.id] = ta.value; save(); } };
   ta.onkeydown = k => {
@@ -62,7 +64,7 @@ function cialo(d) {
     if (a === 'pod') info('Podpowiedź: ' + e.hint);
     if (a === 'zal') { zalicz(); info('Zaliczone.', 1); }
     if (a === 'roz') { const r = $('.roz', b); r.hidden = !r.hidden; if (!r.hidden && (pow || !st.done[e.id])) { st.bc[e.id] = 1; save(); } k.target.textContent = r.hidden ? 'Rozwiązanie' : 'Ukryj rozwiązanie'; k.target.setAttribute('aria-expanded', !r.hidden);
-      if (!r.innerHTML) r.innerHTML = `<pre tabindex="0">${col(e.sol, e.lang)}</pre>${st.done[e.id] ? '' : '<p style="margin-top:12px">Strona porównuje kod ze wzorem i nie rozpozna każdego poprawnego zapisu. Jeśli Twój kod działa tak samo, kliknij Zalicz.</p><button class="btn" data-a="zal">Zalicz</button>'}`; }
+      if (!r.innerHTML) r.innerHTML = `<pre tabindex="0">${col(e.sol, e.lang)}</pre>${st.done[e.id] ? '' : '<p>Strona porównuje kod ze wzorem i nie rozpozna każdego poprawnego zapisu. Jeśli Twój kod działa tak samo, kliknij Zalicz.</p><button class="btn" data-a="zal">Zalicz</button>'}`; }
   };
 }
 main.addEventListener('toggle', k => { if (k.target.matches('.cw') && k.target.open) cialo(k.target); }, true);
@@ -123,23 +125,24 @@ const V = {
   start() {
     const n = ile(ALL), nast = ALL.find(e => !st.done[e.id]);
     main.innerHTML = `<section class="hero"><div class="w"><div class="cut"><div class="lewa"><h1>${SCIEZKI[T].naglowek}</h1><p>${SCIEZKI[T].opis}</p>
-<div class="stick">Zrobione ćwiczenia: <span data-licz="">${n} z ${ALL.length}</span><div class="bar"><i style="width:${n / ALL.length * 100}%"></i></div>${nast ? `<a href="${B}/dzial/${dzial(nast.id).nr}${n ? '/' + nast.id.replace('.', '-') : ''}">${n ? 'Kontynuuj: ' + esc(nast.title) : 'Zacznij od działu 1'}</a>` : `<a href="${B}/powtorka">Wszystko zrobione. Przejdź do quizu</a>`}</div></div>
-<div class="prawa" aria-hidden="true">${OBRAZ[T]()}<svg class="gw" viewBox="0 0 100 100"><use href="#burst"/></svg><b>04</b></div></div></div></section>
-<div class="w"><div class="skroty"><a class="btn" href="${B}/teoria">Cała teoria</a><a class="btn" href="${B}/teoria/sciaga">Ściąga</a><a class="btn" href="${B}/praktyka">Wszystkie ćwiczenia</a></div><div class="grid">${nauka().map(s => `<a class="cut" href="${B}/dzial/${s.nr}"><div class="num">${s.nr}</div><h2>${esc(s.title)}</h2><span>${esc(s.desc)}</span><small>Ćwiczenia: ${ile(s.ex)} z ${s.ex.length}</small><div class="bar" aria-hidden="true"><i style="width:${ile(s.ex) / s.ex.length * 100}%"></i></div></a>`).join('')}</div></div>`;
+<div class="stick"><span>Zrobione ćwiczenia: <b data-licz="">${n} z ${ALL.length}</b></span><div class="bar"><i style="width:${n / ALL.length * 100}%"></i></div>${nast ? `<a class="btn gl duzy" href="${B}/dzial/${dzial(nast.id).nr}${n ? '/' + nast.id.replace('.', '-') : ''}">${n ? 'Kontynuuj: ' + esc(nast.title) : 'Zacznij od działu 1'}</a>` : `<a class="btn gl duzy" href="${B}/powtorka">Wszystko zrobione. Przejdź do quizu</a>`}</div></div>
+<div class="prawa" aria-hidden="true">${OBRAZ[T]()}</div></div></div></section>
+<div class="w"><h2 class="sek">Działy</h2><div class="skroty"><a class="btn" href="${B}/teoria">Cała teoria</a><a class="btn" href="${B}/teoria/sciaga">Ściąga</a><a class="btn" href="${B}/praktyka">Wszystkie ćwiczenia</a></div><div class="grid">${nauka().map(s => `<a class="cut" href="${B}/dzial/${s.nr}"><div class="num">${s.nr}</div><h2>${esc(s.title)}</h2><span>${esc(s.desc)}</span><small>Ćwiczenia: ${ile(s.ex)} z ${s.ex.length}</small><div class="bar" aria-hidden="true"><i style="width:${ile(s.ex) / s.ex.length * 100}%"></i></div></a>`).join('')}</div></div>`;
   },
   dzial(nr, cel) {
     const s = D[nr - 1]; if (!s) return V.start();
     const p = D[nr - 2], n = D[nr], pierwsze = s.ex.find(e => !st.done[e.id]);
-    main.innerHTML = `<div class="w dzial"><div class="pion" aria-hidden="true" style="--n:${s.title.length}">${esc(s.title)}</div><div><header class="glowa cut lime"><h1>${s.nr}. ${esc(s.title)}</h1><p>${esc(s.desc)}</p><div class="pigulki"><a href="${B}/dzial/${nr}/teoria">Teoria</a>${s.ex.length ? `<a href="${B}/dzial/${nr}/zadania">Ćwiczenia: <span data-licz="${nr}" style="margin-left:.3em"></span></a>` : ''}</div></header>
-<h2 class="sek" id="teoria">Teoria</h2>${s.topics.map(t => temat(t)).join('')}
+    const arkusze = !s.ex.length;
+    main.innerHTML = `<div class="w str dzial">${gora(arkusze ? esc(s.title) : `${s.nr}. ${esc(s.title)}`, esc(s.desc))}${arkusze ? '' : `<div class="zakl" role="group" aria-label="Części działu"><a href="${B}/dzial/${nr}/teoria" data-z="teoria">Teoria</a><a href="${B}/dzial/${nr}/zadania" data-z="zadania">Ćwiczenia <span data-licz="${nr}"></span></a></div>`}
+${arkusze ? '' : '<h2 class="sek" id="teoria">Teoria</h2>'}${s.topics.map(t => temat(t)).join('')}
 ${s.ex.length ? '<h2 class="sek" id="zadania">Ćwiczenia</h2>' : ''}${s.ex.map(e => cw(e, cel ? cel === e.id.replace('.', '-') : e === pierwsze)).join('')}
-<div class="dalej">${p ? `<a class="btn" href="${B}/dzial/${nr - 1}">← ${esc(p.title)}</a>` : '<span></span>'}${n ? `<a class="btn on" href="${B}/${n.ex.length ? 'dzial/' + (+nr + 1) : 'arkusze'}">${esc(n.title)} →</a>` : `<a class="btn on" href="${B}/powtorka">Powtórka →</a>`}</div></div></div>`;
-    $$('.cw[open]').forEach(cialo); licz();
+<div class="dalej">${p ? `<a class="btn" href="${B}/dzial/${nr - 1}">← ${esc(p.title)}</a>` : '<span></span>'}${n ? `<a class="btn" href="${B}/${n.ex.length ? 'dzial/' + (+nr + 1) : 'arkusze'}">${esc(n.title)} →</a>` : `<a class="btn" href="${B}/powtorka">Powtórka →</a>`}</div></div>`;
+    $$('.cw[open]').forEach(cialo); licz(); zakladka();
     return cel && (document.getElementById(cel) || document.getElementById('z' + cel));
   },
   teoria(cel) {
-    main.innerHTML = `<div class="w str"><h1 class="tyt">Cała teoria</h1><p>Wszystkie tematy w kolejności działów. Wpisz słowo, np. ${SCIEZKI[T].slowo}, a znajdziesz je w teorii, ćwiczeniach, pytaniach z quizu i ściądze.</p><div class="teo"><div class="spis"><input id="szukaj" type="search" placeholder="Szukaj" aria-label="Szukaj w teorii, ćwiczeniach i pytaniach"><div>${nauka().map(s => `<details data-s="${s.nr}"><summary>${s.nr}. ${esc(s.title)}</summary><div>${s.topics.map(t => `<a data-t="${t.id}" href="${B}/teoria/t${t.id}">${esc(t.title)}</a>`).join('')}</div></details>`).join('')}<a class="do-sc" href="${B}/teoria/sciaga">Ściąga</a></div></div>
-<div id="tresc">${nauka().map(s => `<section data-s="${s.nr}"><h2 class="sek">${s.nr}. ${esc(s.title)}</h2>${s.topics.map(t => temat(t)).join('')}</section>`).join('')}<section id="sciaga"><h2 class="sek">Ściąga</h2><p>Kliknij linię, żeby ją skopiować.</p><div class="sciaga">${SCIAGA.map(([t, r]) => `<section><h3>${t}</h3>${r.map(x => `<button type="button" data-kop="${esc(x[1])}"><span>${esc(x[0])}</span><code>${esc(x[1])}</code></button>`).join('')}</section>`).join('')}</div></section><div id="inne"></div><p id="brak" hidden>Nic nie znaleziono. Spróbuj krótszego słowa.</p></div></div></div>`;
+    main.innerHTML = `<div class="w str">${gora('Cała teoria', `Wszystkie tematy po kolei. Wpisz słowo w pole Szukaj, np. ${SCIEZKI[T].slowo}, żeby szybko coś znaleźć.`)}<div class="teo"><div class="spis"><input id="szukaj" type="search" placeholder="Szukaj" aria-label="Szukaj w teorii, ćwiczeniach i pytaniach"><div>${nauka().map(s => `<details data-s="${s.nr}"><summary>${s.nr}. ${esc(s.title)}</summary><div>${s.topics.map(t => `<a data-t="${t.id}" href="${B}/teoria/t${t.id}">${esc(t.title)}</a>`).join('')}</div></details>`).join('')}<a class="do-sc" href="${B}/teoria/sciaga">Ściąga</a></div></div>
+<div id="tresc">${nauka().map(s => `<section data-s="${s.nr}"><h2 class="sek">${s.nr}. ${esc(s.title)}</h2>${s.topics.map(t => temat(t)).join('')}</section>`).join('')}<section id="sciaga"><h2 class="sek">Ściąga</h2><p>Kliknij linię, żeby ją skopiować.</p><div class="sciaga">${SCIAGA.map(([t, r]) => `<section><h3>${t}</h3>${r.map(x => `<button type="button" data-kop="${esc(x[1])}"><span>${esc(x[0])}</span><code>${esc(x[1])}</code></button>`).join('')}</section>`).join('')}</div></section><div id="inne"></div><div class="info" id="brak" hidden>Nic nie znaleziono. Wpisz krótsze słowo.</div></div></div></div>`;
     const tem = $$('.temat').map(x => [x, x.textContent.toLowerCase()]);
     $('#szukaj').oninput = k => { const q = k.target.value.trim().toLowerCase(); let jest = 0;
       tem.forEach(([x, t]) => { const ok = t.includes(q); x.hidden = !ok; jest += ok; $(`[data-t="${x.id.slice(1)}"]`).hidden = !ok; });
@@ -148,17 +151,17 @@ ${s.ex.length ? '<h2 class="sek" id="zadania">Ćwiczenia</h2>' : ''}${s.ex.map(e
     return x;
   },
   praktyka() {
-    main.innerHTML = `<div class="w str"><h1 class="tyt">Cała praktyka</h1><p>Dopisz brakujące linie i kliknij Sprawdź. Zrobione: <strong data-licz=""></strong>.</p><div class="filtry"><div><select id="fd" aria-label="Dział"><option value="">Wszystkie działy</option>${nauka().map(s => `<option value="${s.nr}">${s.nr}. ${esc(s.title)}</option>`).join('')}</select><select id="fp" aria-label="Poziom"><option value="">Każdy poziom</option>${[1, 2, 3].map(i => `<option value="${i}">${POZ[i]}</option>`).join('')}</select><select id="fs" aria-label="Kolejność"><option value="d">Sortuj działami</option><option value="p">Sortuj poziomem</option></select><label><input type="checkbox" id="fn">Tylko niezrobione</label></div></div><div id="lista"></div></div>`;
+    main.innerHTML = `<div class="w str">${gora('Wszystkie ćwiczenia', 'Otwórz ćwiczenie, dopisz brakujący kod i kliknij Sprawdź. Zrobione: <strong data-licz=""></strong>.')}<div class="filtry"><div><select id="fd" aria-label="Dział"><option value="">Wszystkie działy</option>${nauka().map(s => `<option value="${s.nr}">${s.nr}. ${esc(s.title)}</option>`).join('')}</select><select id="fp" aria-label="Poziom"><option value="">Każdy poziom</option>${[1, 2, 3].map(i => `<option value="${i}">${POZ[i]}</option>`).join('')}</select><select id="fs" aria-label="Kolejność"><option value="d">Sortuj działami</option><option value="p">Sortuj poziomem</option></select><label><input type="checkbox" id="fn">Tylko niezrobione</label></div></div><div id="lista"></div></div>`;
     const rys = () => { const d = $('#fd').value, p = $('#fp').value, wg = $('#fs').value, L = ALL.filter(e => (!d || e.id[0] === d) && (!p || e.level == p) && (!$('#fn').checked || !st.done[e.id]));
       const G = wg === 'd' ? D.map(s => [`${s.nr}. ${s.title}`, L.filter(e => e.id[0] == s.nr)]) : [1, 2, 3].map(i => [POZ[i][0].toUpperCase() + POZ[i].slice(1), L.filter(e => e.level === i)]);
-      $('#lista').innerHTML = G.filter(g => g[1].length).map(g => `<h2 class="sek">${esc(g[0])}</h2>${g[1].map(e => cw(e)).join('')}`).join('') || '<p>Brak ćwiczeń dla tych filtrów.</p>'; };
+      $('#lista').innerHTML = G.filter(g => g[1].length).map(g => `<h2 class="sek">${esc(g[0])}</h2>${g[1].map(e => cw(e)).join('')}`).join('') || '<div class="info">Brak ćwiczeń dla tych filtrów. Zmień filtry wyżej.</div>'; };
     $('.filtry').onchange = rys; rys(); licz();
   },
   powtorka(k = 'quiz') {
     if (k === 'sciaga') return location.replace(B + '/teoria/sciaga');
     if (k === 'bledy' || k === 'zapisane') k = 'powtorz'; // stare adresy
     if (!['quiz', 'test', 'powtorz'].includes(k)) k = 'quiz';
-    main.innerHTML = `<div class="w str"><h1 class="tyt">Powtórka</h1><div class="pigulki" style="margin:20px 0 24px">${[['quiz', 'Quiz'], ['test', 'Test'], ['powtorz', `Do powtórki <span data-bl>${ileB()}</span>`]].map(([a, b]) => `<a href="${B}/powtorka/${a}"${a === k ? ' class="on" aria-current="page"' : ''}>${b}</a>`).join('')}</div><div id="pow"></div></div>`;
+    main.innerHTML = `<div class="w str">${gora('Powtórka', 'Sprawdź się w quizie albo w teście jak na egzaminie. Błędy wracają w zakładce Do powtórki.')}<div class="pigulki zakl2">${[['quiz', 'Quiz'], ['test', 'Test'], ['powtorz', `Do powtórki <span data-bl>${ileB()}</span>`]].map(([a, b]) => `<a href="${B}/powtorka/${a}"${a === k ? ' class="on" aria-current="page"' : ''}>${b}</a>`).join('')}</div><div id="pow"></div></div>`;
     const box = $('#pow');
     if (k === 'powtorz') doPowtorki(box);
     else if (k === 'test') test(box);
@@ -170,7 +173,7 @@ const kodowa = t => /[<;=\n]/.test(t) ? ' k' : '';
 const zapB = q => `<button class="zap" type="button" data-zap="${q.nr}" aria-pressed="${!!st.zap[q.nr]}"><svg viewBox="0 0 16 20" aria-hidden="true"><path d="M2 2h12v16l-6-5-6 5z"/></svg><span>${st.zap[q.nr] ? 'Zapisane' : 'Zapisz'}</span></button>`;
 const ilustr = q => q.kod ? `<pre class="kodq" tabindex="0">${col(q.kod, q.lang)}</pre>` : q.rys || '';
 const zapisaneQ = () => WSZ.filter(q => st.zap[q.nr]);
-const kartaQ = q => `<article class="zp"><div class="stan"><span></span>${zapB(q)}</div><h3>${esc(q.q)}</h3>${ilustr(q)}<ul>${q.o.map((o, i) => `<li class="${i === q.ok ? 't' : ''}${kodowa(o)}">${esc(o)}</li>`).join('')}</ul><p class="wyj">${esc(q.w)}${teoQ(q)}</p><div class="akcje"><button class="btn" type="button" data-od>Pokaż odpowiedź</button></div></article>`;
+const kartaQ = q => `<article class="zp"><div class="stan sam"><div><span class="nrk">Pytanie ${WSZ.indexOf(q) + 1} z ${WSZ.length}</span><h3>${esc(q.q)}</h3></div>${zapB(q)}</div>${ilustr(q)}<ul>${q.o.map((o, i) => `<li class="${i === q.ok ? 't' : ''}${kodowa(o)}">${esc(o)}</li>`).join('')}</ul><p class="wyj">${esc(q.w)}${teoQ(q)}</p><div class="akcje"><button class="btn" type="button" data-od>Pokaż odpowiedź</button></div></article>`;
 main.addEventListener('click', k => { const b = k.target.closest('[data-od]'); if (b) b.textContent = b.closest('.zp').classList.toggle('od') ? 'Ukryj odpowiedź' : 'Pokaż odpowiedź'; });
 // wyniki wyszukiwania spoza teorii: ćwiczenia, pytania i ściąga
 function inne(q) {
@@ -201,11 +204,11 @@ const liczB = () => $$('[data-bl]').forEach(x => x.textContent = ileB());
 function doPowtorki(box) {
   const Q = bledneQ(), C = ALL.filter(e => st.bc[e.id]), Z = zapisaneQ();
   const naQuiz = d => { history.pushState(null, '', B + '/powtorka/quiz'); idz(); quiz($('#pow'), d); };
-  if (!Q.length && !C.length && !Z.length) { box.innerHTML = `<p>Na razie nie masz nic do powtórki. Trafią tu pytania ze złą odpowiedzią, pytania, które zapiszesz, i ćwiczenia, w których sprawdzenie znalazło błąd.</p><a class="btn on" href="${B}/powtorka/quiz">Przejdź do quizu</a>`; return; }
-  box.innerHTML = '<p>Pytanie znika z błędnych po dobrej odpowiedzi. Ćwiczenie znika, gdy napiszesz je tu od nowa i przejdzie sprawdzenie.</p>'
+  if (!Q.length && !C.length && !Z.length) { box.innerHTML = `<div class="info"><p>Na razie nie masz nic do powtórki. Trafią tu pytania ze złą odpowiedzią, pytania, które zapiszesz, i ćwiczenia, w których sprawdzenie znalazło błąd.</p><a class="btn gl" href="${B}/powtorka/quiz">Przejdź do quizu</a></div>`; return; }
+  box.innerHTML = '<p class="opis">Pytanie znika z listy po dobrej odpowiedzi. Ćwiczenie znika, gdy napiszesz je tu od nowa i przejdzie sprawdzenie.</p>'
     + (Q.length ? `<h2 class="sek">Błędne pytania (${Q.length})</h2><div class="akcje"><button class="btn gl" id="bq" type="button">Powtórz błędne pytania</button></div>` : '')
     + (C.length ? `<h2 class="sek">Ćwiczenia z błędami (${C.length})</h2>${C.map(e => cw(e, false, true)).join('')}` : '')
-    + (Z.length ? `<h2 class="sek">Zapisane pytania (${Z.length})</h2><div class="akcje"><button class="btn gl" id="rz" type="button">Rozwiąż zapisane (${Z.length})</button></div>${Z.map(kartaQ).join('')}` : '');
+    + (Z.length ? `<h2 class="sek">Zapisane pytania (${Z.length})</h2><div class="akcje"><button class="btn" id="rz" type="button">Rozwiąż zapisane (${Z.length})</button></div>${Z.map(kartaQ).join('')}` : '');
   if (Q.length) $('#bq').onclick = () => naQuiz('bl');
   if (Z.length) $('#rz').onclick = () => naQuiz('zap');
 }
@@ -233,33 +236,53 @@ function test(box) {
       clearInterval(zegar); box.onchange = null;
       const ok = P.filter(dobrze).length, pr = Math.round(ok / n * 100), min = Math.max(1, Math.round((Date.now() - od) / 60e3)), zle = P.filter(x => !dobrze(x));
       P.forEach(x => blad(T, x.q.nr, !dobrze(x)));
-      box.innerHTML = `<div class="quiz cut dark"><div class="big">${pr}%</div><h2>${ok * 2 >= n ? 'Test zdany' : 'Test niezdany'}: ${ok} z ${n} dobrych odpowiedzi</h2><p class="tpod">${czas ? 'Skończył się czas.' : `Czas: ${min} min z 60.`}</p><div class="akcje"><button class="btn gl" id="tnowy" type="button">Nowy test</button>${zle.length ? `<a class="btn" href="${B}/powtorka/powtorz" style="border-color:#fff">Powtórz błędy</a>` : ''}</div></div>
+      box.innerHTML = `<div class="quiz"><div class="big">${pr}%</div><h2>${ok * 2 >= n ? 'Test zdany' : 'Test niezdany'}: ${ok} z ${n} dobrych odpowiedzi</h2><p class="tpod">${czas ? 'Skończył się czas.' : `Czas: ${min} min z 60.`}</p><div class="akcje"><button class="btn gl" id="tnowy" type="button">Nowy test</button>${zle.length ? `<a class="btn" href="${B}/powtorka/powtorz">Powtórz błędy</a>` : ''}</div></div>
 <h2 class="sek">Twoje odpowiedzi</h2>${P.map((x, i) => `<article class="zp od${dobrze(x) ? '' : ' zle'}"><div class="stan"><span>${i + 1}. ${dobrze(x) ? 'Dobrze' : x.wyb < 0 ? 'Bez odpowiedzi' : 'Źle'} </span>${zapB(x.q)}</div><h3>${esc(x.q.q)}</h3>${ilustr(x.q)}<ul>${x.o.map((o, j) => `<li class="${o[1] ? 't' : j === x.wyb ? 'n' : ''}${kodowa(o[0])}">${esc(o[0])}</li>`).join('')}</ul><p class="wyj">${esc(x.q.w)}${teoQ(x.q)}</p></article>`).join('')}`;
       $('#tnowy').onclick = () => test(box); box.scrollIntoView();
     }
   }
 }
 
+// Quiz ze wszystkich pytań idzie w stałej kolejności i pamięta miejsce (st.qp), więc po powrocie zaczyna się tam, gdzie skończył się ostatni raz.
+// Numer pytania można wpisać, a strzałkami przejść do poprzedniego albo następnego. Błędne i zapisane pytania idą w losowej kolejności.
 function quiz(box, d = '', pula) {
-  const P = mix(pula || (d === 'zap' ? zapisaneQ() : d === 'bl' ? bledneQ() : WSZ)), zle = []; let i = 0;
+  const glowny = !d && !pula;
+  const P = glowny ? WSZ : mix(pula || (d === 'zap' ? zapisaneQ() : bledneQ()));
+  const odp = {}, kol = {}; // wybrana odpowiedź i kolejność odpowiedzi każdego pytania w tej sesji
+  let i = glowny ? Math.max(0, Math.min(+st.qp || 0, P.length - 1)) : 0;
   const wybor = d ? `<p class="qzest">${d === 'zap' ? 'Zapisane pytania' : 'Błędne pytania'}. <button class="lnk" type="button" id="qwsz">Wróć do wszystkich pytań (${WSZ.length})</button></p>` : '';
   const rama = h => { const bylo = $('.quiz', box)?.offsetHeight; box.innerHTML = wybor + h; plynnie($('.quiz', box), bylo); if (d) $('#qwsz').onclick = () => quiz(box); };
+  const zapamietaj = n => { if (glowny) { st.qp = n; save(); } };
+  const idzDo = n => { i = Math.max(0, Math.min(P.length - 1, n)); zapamietaj(i); pyt(); };
+  const wynik = () => {
+    const nr = Object.keys(odp), zle = nr.filter(j => !kol[j][odp[j]][1]).map(j => P[j]), ok = nr.length - zle.length;
+    rama(`<div class="quiz"><div class="big">${ok}/${nr.length}</div><h2>${!nr.length ? 'Nie odpowiedziano na żadne pytanie.' : zle.length ? `Błędne odpowiedzi: ${zle.length}` : 'Wszystko dobrze!'}</h2><div class="akcje">${zle.length ? '<button class="btn gl" id="popr" type="button">Powtórz błędne</button><button class="btn" id="zapb" type="button">Zapisz błędne</button>' : ''}<button class="btn" id="od" type="button">Od nowa</button></div></div>`);
+    if (zle.length) { $('#popr').onclick = () => quiz(box, d, zle); $('#zapb').onclick = k => { zle.forEach(q => st.zap[q.nr] = 1); save(); k.target.textContent = 'Zapisano'; k.target.disabled = true; }; }
+    $('#od').onclick = () => { zapamietaj(0); quiz(box, d); };
+  };
   const pyt = () => {
     const q = P[i];
-    if (!P.length) return rama(d === 'bl' ? '<p>Nie masz błędnych pytań. Trafiają tu pytania, na które padła zła odpowiedź.</p>' : '<p>Nie masz jeszcze zapisanych pytań. Przy pytaniu kliknij „Zapisz”.</p>');
-    if (!q) { const ok = P.length - zle.length;
-      rama(`<div class="quiz cut dark" style="margin-top:12px"><div class="big">${ok}/${P.length}</div><h2>${zle.length ? `Błędne odpowiedzi: ${zle.length}` : 'Wszystko dobrze!'}</h2><div class="akcje">${zle.length ? '<button class="btn gl" id="popr" type="button">Powtórz błędne</button><button class="btn" id="zapb" type="button" style="border-color:#fff">Zapisz błędne</button>' : ''}<button class="btn" id="od" type="button" style="border-color:#fff">Od nowa</button></div></div>`);
-      if (zle.length) { $('#popr').onclick = () => quiz(box, d, zle); $('#zapb').onclick = k => { zle.forEach(q => st.zap[q.nr] = 1); save(); k.target.textContent = 'Zapisano'; k.target.disabled = true; }; }
-      $('#od').onclick = () => quiz(box, d); return; }
-    const o = mix(q.o.map((t, k) => [t, k === q.ok]));
-    rama(`<div class="quiz cut dark" style="margin-top:12px"><div class="stan"><span>Pytanie ${i + 1} z ${P.length}</span>${zapB(q)}</div><div class="qg"><div><h2>${esc(q.q)}</h2>${ilustr(q)}</div><div class="odp${q.o.some(x => x.length > 22) ? ' dlugie' : ''}">${o.map(x => `<button type="button" class="${kodowa(x[0])}">${esc(x[0])}</button>`).join('')}</div></div><div class="dol"><button class="btn gl" type="button" disabled>${i + 1 < P.length ? 'Następne pytanie' : 'Pokaż wynik'}</button><p role="status">Wybierz odpowiedź.</p></div></div>`);
-    const B = $$('.odp button', box);
-    B.forEach((b, k) => b.onclick = () => { const K = $('.quiz', box), bylo = K.offsetHeight; B.forEach((x, j) => { x.disabled = true; if (o[j][1]) x.classList.add('t'); }); if (!o[k][1]) { b.classList.add('n'); zle.push(q); } blad(T, q.nr, !o[k][1]);
-      const p = $('.dol p', box); p.innerHTML = `<strong>${o[k][1] ? 'Dobrze.' : 'Źle.'}</strong> ${esc(q.w)}${o[k][1] ? '' : teoQ(q)}`; p.className = 'jest'; const n = $('.dol button', box); n.disabled = false; plynnie(K, bylo); n.onclick = () => { i++; pyt(); }; n.focus({ preventScroll: true }); });
+    if (!P.length) return rama(`<div class="info">${d === 'bl' ? 'Nie masz błędnych pytań. Trafiają tu pytania, na które padła zła odpowiedź.' : 'Nie masz jeszcze zapisanych pytań. Przy pytaniu kliknij „Zapisz”.'}</div>`);
+    const o = kol[i] ??= mix(q.o.map((t, k) => [t, k === q.ok])), ost = i + 1 === P.length;
+    rama(`<div class="quiz"><div class="stan"><label class="nrq">Pytanie <input id="qnr" type="number" min="1" max="${P.length}" value="${i + 1}" inputmode="numeric" aria-label="Numer pytania, od 1 do ${P.length}"> z ${P.length}</label>${zapB(q)}</div><div class="qg"><div><h2>${esc(q.q)}</h2>${ilustr(q)}</div><div class="odp${q.o.some(x => x.length > 22) ? ' dlugie' : ''}">${o.map(x => `<button type="button" class="${kodowa(x[0])}">${esc(x[0])}</button>`).join('')}</div></div><div class="dol"><div class="nawq"><button class="btn" id="qpop" type="button"${i ? '' : ' disabled'}><span aria-hidden="true">←</span> Poprzednie</button><button class="btn gl" id="qnast" type="button">${ost && !glowny ? 'Pokaż wynik' : ost ? 'Zakończ' : 'Następne <span aria-hidden="true">→</span>'}</button></div><p role="status">Wybierz odpowiedź albo przejdź dalej.</p></div></div>`);
+    const Bt = $$('.odp button', box);
+    const pokaz = k => { Bt.forEach((x, j) => { x.disabled = true; if (o[j][1]) x.classList.add('t'); }); if (!o[k][1]) Bt[k].classList.add('n');
+      const p = $('.dol p', box); p.innerHTML = `<strong>${o[k][1] ? 'Dobrze.' : 'Źle.'}</strong> ${esc(q.w)}${o[k][1] ? '' : teoQ(q)}`; p.className = 'jest'; };
+    if (odp[i] != null) pokaz(odp[i]);
+    Bt.forEach((b, k) => b.onclick = () => { const K = $('.quiz', box), bylo = K.offsetHeight; odp[i] = k; blad(T, q.nr, !o[k][1]); pokaz(k);
+      if (!ost) zapamietaj(i + 1); plynnie(K, bylo); $('#qnast').focus({ preventScroll: true }); });
+    $('#qpop').onclick = () => idzDo(i - 1);
+    $('#qnast').onclick = () => ost ? wynik() : idzDo(i + 1);
+    const nr = $('#qnr');
+    nr.onchange = () => { const n = parseInt(nr.value, 10); if (n >= 1 && n <= P.length) { if (n - 1 !== i) idzDo(n - 1); } else nr.value = i + 1; };
+    nr.onkeydown = k => { if (k.key === 'Enter') { k.preventDefault(); nr.onchange(); } };
   };
   pyt();
 }
 
+function zakladka() { const z = $('.zakl'); if (!z) return; const c = document.getElementById('zadania'), cw = c && c.getBoundingClientRect().top < innerHeight * .45;
+  $$('a', z).forEach(a => a.classList.toggle('on', (a.dataset.z === 'zadania') === !!cw)); }
+addEventListener('scroll', zakladka, { passive: true });
 /* ---------- kopiowanie, rysunek LinearLayout, nawigacja ---------- */
 document.addEventListener('click', async k => {
   const b = k.target.closest('.kopiuj,[data-kop]'); if (!b) return;
@@ -298,6 +321,7 @@ function idz() {
   const akt = v === 'powtorka' || v === 'arkusze' ? v : v === 'dzial' && +a === ark()?.nr ? 'arkusze' : 'dzial', S = SCIEZKI[t];
   document.body.classList.toggle('bez', !t);
   $$('.tor a').forEach(x => x.dataset.t === t ? x.setAttribute('aria-current', 'true') : x.removeAttribute('aria-current'));
+  if (S) $('#torn').textContent = $(`.tor a[data-t=${t}] b`).textContent; $('.tor').open = false;
   $$('nav a').forEach(x => x.href = B + (x.dataset.v === 'dzial' ? '' : '/' + x.dataset.v));
   $$('nav a').forEach(x => x.dataset.v === akt ? x.setAttribute('aria-current', 'page') : x.removeAttribute('aria-current'));
   document.title = (v === 'arkusze' ? 'Arkusze · ' : v === 'dzial' && D[a - 1] ? D[a - 1].title + ' · ' : '') + (S ? 'INF.04 ' + S.tytul : 'INF.04 Aplikacje');
@@ -309,6 +333,9 @@ addEventListener('hashchange', idz);
 let doSzukania = false;
 const szukaj = () => { if (!T) return; if (location.hash.split('/')[2] === 'teoria' && $('#szukaj')) { $('#szukaj').focus(); $('#szukaj').scrollIntoView({ block: 'center' }); } else { doSzukania = true; location.hash = B + '/teoria'; } };
 $('#szukb').onclick = szukaj;
+// lista ścieżek zamyka się po kliknięciu obok albo klawiszem Esc
+document.addEventListener('click', k => { const d = $('.tor'); if (d.open && !d.contains(k.target)) d.open = false; });
+document.addEventListener('keydown', k => { const d = $('.tor'); if (k.key === 'Escape' && d.open) { d.open = false; $('summary', d).focus(); } });
 document.addEventListener('keydown', k => { if (k.key === '/' && !k.ctrlKey && !k.metaKey && !k.altKey && !k.target.closest?.('input,textarea,select,[contenteditable]') && !$('#okienko').open) { k.preventDefault(); szukaj(); } });
 // tryb ciemny: wybór zapisany w przeglądarce, a bez wyboru taki jak w systemie
 const ciemny = matchMedia('(prefers-color-scheme: dark)'), motyw = () => { try { return localStorage.getItem('inf04-motyw'); } catch {} };
@@ -321,14 +348,13 @@ function ustawienia() {
   o.innerHTML = `<form method="dialog"><header><span>Ustawienia</span><button class="btn" value="x">Zamknij</button></header><div class="usta">
 <section><h3>Wygląd</h3><div class="mot" role="group" aria-label="Wygląd strony">${MOT.map(([m, t, p]) => `<button type="button" data-m="${m}" class="m-${m || 'auto'}"><span class="pod" aria-hidden="true"><i></i><i></i><i></i></span><b>${t}</b><small>${p}</small></button>`).join('')}</div></section>
 <section><h3>Przenieś postęp</h3><p>Uczysz się na kilku urządzeniach? Kod zawiera zrobione ćwiczenia i zapisane pytania ze wszystkich ścieżek.</p>
-<ol class="kroki2"><li><b aria-hidden="true">1</b><div><strong>Na tym urządzeniu skopiuj kod</strong><button class="btn on" id="kz" type="button">Kopiuj kod</button></div></li>
-<li><b aria-hidden="true">2</b><div><strong>Na drugim wklej go tutaj</strong><span class="wk"><input id="kp" placeholder="INF04-…" aria-label="Kod postępu" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="btn" id="kw" type="button">Wczytaj</button></span></div></li></ol>
-<p id="kinfo" role="status"></p></section></div></form>`;
+<div class="kroki2"><div class="krok"><b aria-hidden="true">1</b><div><strong>Na tym urządzeniu skopiuj kod</strong><button class="btn gl" id="kz" type="button">Kopiuj kod</button></div></div>
+<p id="kinfo" role="status"></p><div class="krok"><b aria-hidden="true">2</b><div><strong>Na drugim wklej go tutaj</strong><span class="wk"><input id="kp" placeholder="INF04-…" aria-label="Kod postępu" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="btn" id="kw" type="button">Wczytaj</button></span></div></div><p id="kinfo2" role="status"></p></div></section></div></form>`;
   pokazMotyw(); o.showModal();
   $$('[data-m]', o).forEach(b => b.onclick = () => { try { b.dataset.m ? localStorage.setItem('inf04-motyw', b.dataset.m) : localStorage.removeItem('inf04-motyw'); } catch {} pokazMotyw(); });
   $('#kz').onclick = async () => { const k = kodPostepu(), i = $('#kinfo'); if (!k) { i.textContent = 'Nie masz jeszcze postępu do przeniesienia.'; return; }
     let t = 'Skopiowano kod'; try { await navigator.clipboard.writeText(k); } catch { t = 'Zaznacz i skopiuj ten kod'; } i.innerHTML = `${t}: <code>${k}</code>`; };
-  const wczytaj = () => { const w = $('#kp').value, n = odczytaj(w); $('#kinfo').textContent = wczytajKod(w); if (n) { ost = '#'; idz(); } };
+  const wczytaj = () => { const w = $('#kp').value, n = odczytaj(w); const i = $('#kinfo2'); i.textContent = wczytajKod(w); i.classList.toggle('zle', !n); if (n) { ost = '#'; idz(); } };
   $('#kw').onclick = wczytaj; $('#kp').onkeydown = k => { if (k.key === 'Enter') { k.preventDefault(); wczytaj(); } };
 }
 $('#ustb').onclick = ustawienia;

@@ -13,10 +13,11 @@ function md(src) {
     else if (m = l.match(/^```(\w+)/)) { L.shift(); const c = []; while (!L[0].startsWith('```')) c.push(L.shift()); L.shift(); out.push(pre(c.filter(x => !x.startsWith('//!')).join('\n'), m[1])); }
     else if (m = l.match(/^\[\[(\w+)\]\]/)) { L.shift(); out.push(FIG[m[1]]); }
     else if (l[0] === '|') { const t = grab(/^\|/).map(x => x.slice(1, -1).split('|').map(c => inl(c.trim()))); out.push(`<div class="tab" tabindex="0"><table><thead><tr>${t[0].map(c => `<th>${c}</th>`).join('')}</tr></thead><tbody>${t.slice(2).map(x => `<tr>${x.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`); }
+    else if (l.startsWith('### ')) { L.shift(); const t = l.slice(4).trim(); out.push(`<h4${/^Przykład/.test(t) ? ' class="prz"' : ''}>${inl(t)}</h4>`); }
     else if (l.startsWith('> ')) out.push(`<aside>${inl(grab(/^> /).map(x => x.slice(2)).join(' '))}</aside>`);
     else if (l.startsWith('- ')) out.push(`<ul>${grab(/^- /).map(x => `<li>${inl(x.slice(2))}</li>`).join('')}</ul>`);
     else if (/^\d+\. /.test(l)) out.push(`<ol>${grab(/^\d+\. /).map(x => `<li>${inl(x.replace(/^\d+\. /, ''))}</li>`).join('')}</ol>`);
-    else out.push(`<p>${inl(grab(/^(?!```|\[\[|\||> |- |\d+\. )\S/).join(' '))}</p>`);
+    else out.push(`<p>${inl(grab(/^(?!```|\[\[|\||> |- |\d+\. |### )\S/).join(' '))}</p>`);
   }
   return out.join('\n');
 }
