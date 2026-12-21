@@ -313,14 +313,17 @@ document.addEventListener('keydown', k => { if (k.key === '/' && !k.ctrlKey && !
 // tryb ciemny: wybór zapisany w przeglądarce, a bez wyboru taki jak w systemie
 const ciemny = matchMedia('(prefers-color-scheme: dark)'), motyw = () => { try { return localStorage.getItem('inf04-motyw'); } catch {} };
 function pokazMotyw() { const m = motyw() || '', c = (m || (ciemny.matches ? 'ciemny' : 'jasny')) === 'ciemny';
-  document.documentElement.dataset.motyw = c ? 'ciemny' : 'jasny'; $$('[data-m]').forEach(b => b.classList.toggle('on', b.dataset.m === m)); }
+  document.documentElement.dataset.motyw = c ? 'ciemny' : 'jasny'; $$('[data-m]').forEach(b => { b.classList.toggle('on', b.dataset.m === m); b.setAttribute('aria-pressed', b.dataset.m === m); }); }
 // ustawienia: wygląd i kod postępu, żeby nie zajmowały miejsca na stronach
 function ustawienia() {
   const o = $('#ustaw');
+  const MOT = [['jasny', 'Jasny', 'Zawsze jasne tło'], ['ciemny', 'Ciemny', 'Zawsze ciemne tło'], ['', 'Systemowy', 'Tak jak w systemie']];
   o.innerHTML = `<form method="dialog"><header><span>Ustawienia</span><button class="btn" value="x">Zamknij</button></header><div class="usta">
-<h3>Wygląd</h3><div class="pigulki">${[['jasny', 'Jasny'], ['ciemny', 'Ciemny'], ['', 'Jak w systemie']].map(([m, t]) => `<button type="button" data-m="${m}">${t}</button>`).join('')}</div>
-<h3>Kod postępu</h3><p>Uczysz się na kilku urządzeniach? Skopiuj kod tutaj i wklej go na drugim urządzeniu. Kod zawiera zrobione ćwiczenia i zapisane pytania ze ścieżek.</p>
-<div class="kodp"><button class="btn" id="kz" type="button">Kopiuj kod</button><input id="kp" placeholder="Wklej kod" aria-label="Kod postępu" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="btn" id="kw" type="button">Wczytaj</button></div><p id="kinfo" role="status"></p></div></form>`;
+<section><h3>Wygląd</h3><div class="mot" role="group" aria-label="Wygląd strony">${MOT.map(([m, t, p]) => `<button type="button" data-m="${m}" class="m-${m || 'auto'}"><span class="pod" aria-hidden="true"><i></i><i></i><i></i></span><b>${t}</b><small>${p}</small></button>`).join('')}</div></section>
+<section><h3>Przenieś postęp</h3><p>Uczysz się na kilku urządzeniach? Kod zawiera zrobione ćwiczenia i zapisane pytania ze wszystkich ścieżek.</p>
+<ol class="kroki2"><li><b aria-hidden="true">1</b><div><strong>Na tym urządzeniu skopiuj kod</strong><button class="btn on" id="kz" type="button">Kopiuj kod</button></div></li>
+<li><b aria-hidden="true">2</b><div><strong>Na drugim wklej go tutaj</strong><span class="wk"><input id="kp" placeholder="INF04-…" aria-label="Kod postępu" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="btn" id="kw" type="button">Wczytaj</button></span></div></li></ol>
+<p id="kinfo" role="status"></p></section></div></form>`;
   pokazMotyw(); o.showModal();
   $$('[data-m]', o).forEach(b => b.onclick = () => { try { b.dataset.m ? localStorage.setItem('inf04-motyw', b.dataset.m) : localStorage.removeItem('inf04-motyw'); } catch {} pokazMotyw(); });
   $('#kz').onclick = async () => { const k = kodPostepu(), i = $('#kinfo'); if (!k) { i.textContent = 'Nie masz jeszcze postępu do przeniesienia.'; return; }
