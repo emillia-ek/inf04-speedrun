@@ -47,6 +47,24 @@ if (odcisk !== 'a6597cca14 0cf6795d65 6980094eae') throw Error('Zmieniła się l
 const json = JSON.stringify(SCIEZKI).replace(/</g, '\\u003c');
 const burst = (n, R, q) => Array.from({ length: n * 2 }, (_, i) => { const a = Math.PI * i / n, k = i % 2 ? q : R; return (50 + k * Math.sin(a)).toFixed(1) + ',' + (50 - k * Math.cos(a)).toFixed(1); }).join(' ');
 const html = r('szablon.html').replace('/*CSS*/', () => r('style.css')).replace('{{BURST}}', burst(24, 50, 37)).replace('{{MINI}}', burst(11, 50, 36))
-  .replace('/*JS*/', () => [r('sprawdzanie.js'), `const SCIEZKI = ${json}, DODANE = ${JSON.stringify(DODANE)};`, r('app.js')].join('\n').replace(/<\/script/g, '<\\/script'));
+  .replace('/*JS*/', () => [r('sprawdzanie.js'), `const SCIEZKI = ${json}, DODANE = ${JSON.stringify(DODANE)}, { INNE, TEMATY_INNE } = ${JSON.stringify(require('./pytania-inne')).replace(/</g, '\\u003c')};`, r('app.js')].join('\n').replace(/<\/script/g, '<\\/script'));
 fs.writeFileSync(path.join(__dirname, '../index.html'), html);
+// Działanie bez internetu. Nowa wersja strony zmienia nazwę pamięci podręcznej, więc przeglądarka pobierze ją od nowa.
+const wersja = require('crypto').createHash('sha1').update(html).digest('hex').slice(0, 10);
+fs.writeFileSync(path.join(__dirname, '../sw.js'), `// Plik tworzy build.js. Strona działa bez internetu po pierwszej wizycie, a PDF-y po pierwszym otwarciu.
+const STRONA = 'inf04-strona-${wersja}', PLIKI = 'inf04-pliki', START = ['./', 'index.html', 'favicon.ico', 'favicon.png', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png', 'manifest.webmanifest'];
+self.addEventListener('install', e => e.waitUntil(caches.open(STRONA).then(c => c.addAll(START)).then(() => self.skipWaiting())));
+self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(n => n.startsWith('inf04-strona-') && n !== STRONA).map(n => caches.delete(n)))).then(() => self.clients.claim())));
+self.addEventListener('fetch', e => {
+  const r = e.request, u = new URL(r.url);
+  if (r.method !== 'GET') return;
+  // sama strona: najpierw internet, żeby zawsze była najnowsza wersja, a bez internetu kopia
+  if (r.mode === 'navigate') { e.respondWith(fetch(r).then(o => { const k = o.clone(); caches.open(STRONA).then(c => c.put('index.html', k)); return o; }).catch(() => caches.match('index.html', { cacheName: STRONA }))); return; }
+  // PDF-y, ikony i czcionki: najpierw kopia, a gdy jej nie ma, internet
+  if (u.origin === location.origin || /^fonts\\.(googleapis|gstatic)\\.com$/.test(u.hostname))
+    e.respondWith(caches.match(r).then(m => m || fetch(r).then(o => { if (o.ok || o.type === 'opaque') { const k = o.clone(); caches.open(u.pathname.endsWith('.pdf') || u.origin !== location.origin ? PLIKI : STRONA).then(c => c.put(r, k)); } return o; })));
+});
+`);
+fs.writeFileSync(path.join(__dirname, '../manifest.webmanifest'), JSON.stringify({ name: 'INF.04 Aplikacje', short_name: 'INF.04', description: 'Nauka do egzaminu INF.04: teoria, ćwiczenia, quiz i arkusze', lang: 'pl', start_url: './', scope: './', display: 'standalone', background_color: '#1f1f20', theme_color: '#1f1f20',
+  icons: [{ src: 'icon-192.png', sizes: '192x192', type: 'image/png' }, { src: 'icon-512.png', sizes: '512x512', type: 'image/png' }] }, null, 2) + '\n');
 console.log('index.html', Math.round(html.length / 1024) + ' KB', Object.values(SCIEZKI).map(x => x.D.map(s => s.topics.length + '/' + s.ex.length).join(' ') + ' quiz ' + x.QUIZ.length).join(' | '));

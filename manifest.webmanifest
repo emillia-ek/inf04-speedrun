@@ -1,0 +1,23 @@
+{
+  "name": "INF.04 Aplikacje",
+  "short_name": "INF.04",
+  "description": "Nauka do egzaminu INF.04: teoria, ćwiczenia, quiz i arkusze",
+  "lang": "pl",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#1f1f20",
+  "theme_color": "#1f1f20",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
