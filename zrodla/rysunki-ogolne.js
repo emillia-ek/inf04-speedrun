@@ -1,16 +1,6 @@
 // Rysunki do działów A–H. W treści: [[nazwa]] w osobnej linii.
 // Klasy pól: p0 zwykłe, p1 limonkowe, p2 fioletowe, p3 przerywane, p4 czerwone.
-const e = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
-const T = (x, y, t, k = '') => `<text x="${x}" y="${y}"${k ? ` class="${k}"` : ''}>${e(t)}</text>`;
-// pole z napisem na środku; drugi wiersz jest mniejszy
-const R = (x, y, w, h, k, t, d) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="9" class="${k}"/>`
-  + (t ? T(x + w / 2, y + h / 2 + (d ? -3 : 4.5), t, 's b n' + k) : '') + (d ? T(x + w / 2, y + h / 2 + 13, d, 's m n' + k) : '');
-const O = (x, y, r, k, t) => `<circle cx="${x}" cy="${y}" r="${r}" class="${k}"/>` + (t != null ? T(x, y + 4.5, t, 's b n' + k) : '');
-const L = (d, k = '') => `<path d="${d}" class="kr ${k}"/>`;
-const G = (x, y, a, k = '') => `<path d="M-8-5 0 0-8 5" transform="translate(${x} ${y}) rotate(${a})" class="kr ${k}"/>`;
-const A = (x1, y1, x2, y2, k = '') => L(`M${x1} ${y1}L${x2} ${y2}`, k) + G(x2, y2, Math.round(Math.atan2(y2 - y1, x2 - x1) * 180 / Math.PI), k.replace('prz', ''));
-// jeden rysunek: [tytuł, szerokość, wysokość, zawartość]
-const F = (opis, cap, ...P) => `<figure class="fig rys"><div class="rys-p" role="img" aria-label="${e(opis)}">${P.map(([t, w, h, c]) => `<div${w < 150 ? ' class="maly"' : ''} style="max-width:${Math.round(w * 1.3)}px">${t ? `<b>${t}</b>` : ''}<svg viewBox="0 0 ${w} ${h}" aria-hidden="true">${c}</svg></div>`).join('')}</div>${cap ? `<figcaption>${cap}</figcaption>` : ''}</figure>`;
+const { e, T, R, O, L, G, A, F, romb } = require('./rysunki-klocki');
 const X = exports;
 
 /* A. Podstawy programowania */
@@ -21,7 +11,6 @@ const os = (od, doo) => L('M10 40H230') + G(236, 40, 0) + od + doo + [[80, 10], 
 X.przedzial = F('Na osi liczb warunek z i zaznacza odcinek między 10 a 100, a warunek z lub dwie części poza nim.', 'Puste kółko: sama liczba 10 i 100 nie pasuje, bo w warunku jest `<`, a nie `<=`.'.replace(/`(.+?)`/g, (_, c) => `<code>${e(c)}</code>`),
   ['x &gt; 10 &amp;&amp; x &lt; 100', 245, 74, `<rect x="80" y="28" width="90" height="24" class="p1"/>` + os('', '')],
   ['x &lt; 10 || x &gt; 100', 245, 74, `<rect x="10" y="28" width="70" height="24" class="p1"/><rect x="170" y="28" width="58" height="24" class="p1"/>` + os('', '')]);
-const romb = (x, y, t) => `<path d="M${x} ${y - 26}L${x + 58} ${y}L${x} ${y + 26}L${x - 58} ${y}Z" class="p1"/>` + T(x, y + 4.5, t, 's b np1');
 X.petle = F('W pętli while warunek jest przed kodem, a w do while po nim.', 'W <code>do while</code> strzałka najpierw trafia w kod, dlatego wykona się on co najmniej raz.',
   ['while', 230, 200, A(100, 2, 100, 20) + romb(100, 48, 'warunek?') + A(100, 76, 100, 108) + T(108, 96, 'tak') + R(45, 112, 110, 36, 'p0', 'kod pętli') + L('M45 130H18V48H36') + G(40, 48, 0) + L('M158 48H195V176') + G(195, 180, 90) + T(164, 41, 'nie') + T(195, 196, 'dalej', 's m')],
   ['do while', 230, 200, A(100, 2, 100, 20) + R(45, 24, 110, 36, 'p0', 'kod pętli') + A(100, 62, 100, 82) + romb(100, 112, 'warunek?') + L('M42 112H18V42H37') + G(41, 42, 0) + T(20, 130, 'tak') + A(100, 140, 100, 176) + T(108, 162, 'nie') + T(100, 194, 'dalej', 's m')]);

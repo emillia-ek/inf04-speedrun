@@ -9,5 +9,5 @@ exports.cykl = `<figure class="fig cykl"><ol>${[['onCreate', 'powstaje'], ['onSt
 exports.siatka = `<figure class="fig lin sia"><div class="ust">${sel('k1', 'kolumna 0', ['Auto', '*', '70'])}${sel('k2', 'kolumna 1', ['*', '2*'])}${sel('w1', 'wiersz 0', ['Auto', '*'])}</div><div class="okno"><u>Siatka</u><div class="uklad"><b>0,0</b><b>0,1</b><b>1,0</b><b>1,1</b></div></div><pre tabindex="0"><code></code></pre></figure>`;
 exports.mvvm = `<figure class="fig kroki mvvm"><div><b>Model</b><span>dane i reguły, klasa Osoba</span></div><div class="l"><b>ViewModel</b><span>przygotowuje dane dla okna</span></div><div class="c"><b>View</b><span>okno w XAML, Binding</span></div></figure>`;
 
-/* wiedza ogólna */
-Object.assign(exports, require('./rysunki-ogolne'));
+/* wiedza ogólna i ścieżki */
+Object.assign(exports, require('./rysunki-ogolne'), require('./rysunki-sciezki'));
