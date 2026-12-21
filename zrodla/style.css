@@ -497,3 +497,45 @@ dialog header .btn:hover{background:#1f1f2014;border-color:#1f1f20}
 .prz.skl .ramka-g b{color:var(--mid)}
 .temat aside+aside{margin-top:-6px}
 @media(max-width:640px){.temat>.ramka{padding:12px 10px 10px;border-radius:12px}}
+
+/* skróty klawiszowe w quizie: numer klawisza przed treścią odpowiedzi, tylko z myszką i klawiaturą */
+@media(hover:hover) and (pointer:fine){
+.odp{counter-reset:odp}
+.odp button{counter-increment:odp;position:relative;padding-left:56px}
+.odp button::before{content:counter(odp);position:absolute;left:14px;top:50%;transform:translateY(-50%);width:28px;height:28px;border-radius:8px;background:var(--line);color:var(--mid);font:600 13px/28px var(--mono);text-align:center;transition:background .2s,color .2s}
+.odp button:not(:disabled):hover::before{background:var(--ink);color:var(--bg)}
+.odp button.t::before{background:#1f1f2026;color:#1f1f20}
+.odp button.n::before{background:#e5484d;color:#fff}
+}
+
+/* strona główna: wybór ścieżki */
+.tory a{padding:22px 22px 0}
+.tg{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.strz{flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:#1f1f2014;transition:background .25s,color .25s}
+.strz svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;transition:translate .25s}
+.tory .webowe .strz{background:#ffffff26}
+.tory p{margin:8px 0 0;font-size:15.5px;opacity:.82}
+.meta{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0 0;padding:0;list-style:none}
+.meta li{padding:3px 10px;border-radius:99px;background:#1f1f2012;font-size:13px;font-weight:600}
+.tory .webowe .meta li{background:#ffffff22}
+.post{display:grid;gap:7px;margin-top:14px;font-size:13px}
+.post b{font-weight:700}
+.tory .post .bar{margin:0;height:6px}
+@media(hover:hover){.tory a:hover .strz{background:var(--dk);color:#fff}.tory .webowe:hover .strz{background:#fff;color:#7c48f2}.tory a:hover .strz svg{translate:3px 0}}
+@media(max-width:640px){
+.tory a{height:auto;min-height:176px;padding:18px 44% 18px 18px}
+.strz{display:none}
+.tory p{margin-top:6px;font-size:14px}
+.meta{margin-top:10px;gap:5px}.meta li{padding:2px 8px;font-size:12px}
+.post{margin-top:10px;font-size:12px;gap:5px}
+}
+@media(min-width:1041px){.tory h2{font-size:clamp(22px,2vw,28px)}}
+/* strona główna na laptopie: nagłówek i cztery kafelki mieszczą się na jednym ekranie */
+@media(min-width:1041px){
+.wyb{display:flex;flex-direction:column;height:calc(100vh - 64px);height:calc(100dvh - 64px);min-height:540px;padding-bottom:clamp(16px,3vh,32px)}
+.wyb>.w{flex:1;display:flex;flex-direction:column;min-height:0;width:min(1240px,100%)}
+.wita h1{font-size:clamp(38px,min(7.2vw,11vh),92px)}
+.znak{width:clamp(80px,min(13vw,20vh),168px)}.znak b{font-size:clamp(28px,min(4.6vw,7vh),60px)}
+.tory{flex:1;min-height:0;grid-template-rows:minmax(0,1fr);margin-top:clamp(14px,3vh,32px)}
+.tory a{height:auto;min-height:0}
+}

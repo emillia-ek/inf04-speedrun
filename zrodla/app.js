@@ -77,27 +77,48 @@ const licz = () => $$('[data-licz]').forEach(x => { const ex = x.dataset.licz ? 
 const bity = () => { const nowe = DODANE.flatMap(([k, d, od, doN]) => Array.from({ length: doN - od + 1 }, (_, i) => [k, 'done', `${d}.${od + i}`])), jest = new Set(nowe.map(String));
   return [...Object.entries(SCIEZKI).flatMap(([k, s]) => [...s.D.flatMap(d => [...d.ex.map(e => e.id), ...(d.usun || [])].sort((a, b) => a.split('.')[1] - b.split('.')[1]).map(id => [k, 'done', id])), ...s.QUIZ.map(q => [k, 'zap', q.nr])]).filter(b => !jest.has(String(b))), ...nowe]; };
 const suma = n => { let h = 7; for (const c of n.toString(36)) h = (h * 31 + c.charCodeAt(0)) % 46649; return BigInt(h); };
+// Druga część kodu (po drugim myślniku) to listy numerów: zapisane pytania, błędne pytania i ćwiczenia do powtórki każdej ścieżki.
+// Numery pytań są stałe w całej bazie, a ćwiczenie d.i zapisuje się jako d*100+i. Każda lista to liczba elementów i odstępy między numerami.
+// Liczba to cyfry o podstawie 18: ostatnia cyfra ze znaków 0–H, wcześniejsze ze znaków I–Z. Na końcu są 3 znaki sumy kontrolnej.
+// Starsze kody nie mają drugiej części i dalej działają.
+const ZN = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ', LISTY = ['zap', 'bq', 'bc'];
+const cyfry = v => { let t = ZN[v % 18]; for (v = Math.floor(v / 18); v; v = Math.floor(v / 18)) t = ZN[18 + v % 18] + t; return t; };
+const suma2 = t => { let h = 11; for (const c of t) h = (h * 37 + c.charCodeAt(0)) % 46649; return h.toString(36).toUpperCase().padStart(3, '0'); };
+const naNr = (co, id) => co === 'bc' ? (([d, i]) => d * 100 + +i)(id.split('.')) : +id;
+const zNr = (co, v) => co === 'bc' ? `${Math.floor(v / 100)}.${v % 100}` : String(v);
 function kodPostepu() {
-  const P = Object.fromEntries(Object.keys(SCIEZKI).map(k => [k, czytaj(k)])); let n = 0n;
+  const P = Object.fromEntries(Object.keys(SCIEZKI).map(k => [k, czytaj(k)])); let n = 0n, e = '', cos = false;
   bity().forEach(([k, co, id], i) => { if (P[k][co][id]) n |= 1n << BigInt(i); });
-  return n && 'INF04-' + (n * 46649n + suma(n)).toString(36).toUpperCase();
+  for (const k in P) for (const co of LISTY) { const v = Object.keys(P[k][co]).filter(id => P[k][co][id]).map(id => naNr(co, id)).filter(x => x > 0).sort((a, b) => a - b);
+    if (v.length) cos = true; e += cyfry(v.length) + v.map((x, i) => cyfry(x - (i ? v[i - 1] : 0))).join(''); }
+  if (!n && !cos) return '';
+  return 'INF04-' + (n * 46649n + suma(n)).toString(36).toUpperCase() + (cos ? '-' + e + suma2(e) : '');
 }
+// Zwraca { n: bity ćwiczeń i pytań, L: listy z drugiej części } albo nic, gdy kod jest błędny.
 function odczytaj(tekst) {
   for (const t of [tekst, tekst.replace(/\s/g, '')]) {
-    const m = t.match(/INF04-([0-9A-Z]+)/i); if (!m) continue;
+    const m = t.match(/INF04-([0-9A-Z]+)(?:-([0-9A-Z]+))?/i); if (!m) continue;
     let x = 0n; for (const c of m[1]) x = x * 36n + BigInt(parseInt(c, 36));
-    const n = x / 46649n; if (n && x % 46649n === suma(n) && n < 1n << BigInt(bity().length)) return n;
+    const n = x / 46649n; if (x % 46649n !== suma(n) || n >= 1n << BigInt(bity().length)) continue;
+    let L = null;
+    if (m[2]) { const r = m[2].toUpperCase(), e = r.slice(0, -3); if (r.length < 4 || suma2(e) !== r.slice(-3)) continue;
+      let p = 0; const liczba = () => { let v = 0; for (;;) { if (p >= e.length) throw 0; const d = ZN.indexOf(e[p++]); if (d < 18) return v * 18 + d; v = v * 18 + d - 18; } };
+      try { L = {}; for (const k of Object.keys(SCIEZKI)) for (const co of LISTY) { const ile = liczba(); let v = 0; L[k + co] = Array.from({ length: ile }, () => v += liczba()); } if (p !== e.length) throw 0; } catch { continue; } }
+    if (n || L) return { n, L };
   }
 }
 // Dokłada postęp z kodu do obecnego. Niczego nie usuwa.
 function wczytajKod(tekst) {
   if (!tekst.trim()) return 'Najpierw wklej kod.';
-  const n = odczytaj(tekst); if (!n) return 'Ten kod jest niepełny lub błędny. Skopiuj go jeszcze raz w całości.';
-  const P = Object.fromEntries(Object.keys(SCIEZKI).map(k => [k, czytaj(k)])), ile = { done: 0, zap: 0 };
-  bity().forEach(([k, co, id], i) => { if (n >> BigInt(i) & 1n && !P[k][co][id]) { P[k][co][id] = 1; ile[co]++; } });
+  const w = odczytaj(tekst); if (!w) return 'Ten kod jest niepełny lub błędny. Skopiuj go jeszcze raz w całości.';
+  const P = Object.fromEntries(Object.keys(SCIEZKI).map(k => [k, czytaj(k)])), ile = { done: 0, zap: 0, bq: 0, bc: 0 }, nry = new Set(BAZA.map(q => q.nr));
+  const dodaj = (k, co, id) => { if (!P[k][co][id]) { P[k][co][id] = 1; ile[co]++; } };
+  bity().forEach(([k, co, id], i) => { if (w.n >> BigInt(i) & 1n) dodaj(k, co, id); });
+  if (w.L) for (const k in P) { const cw = new Set(SCIEZKI[k].D.flatMap(d => d.ex.map(e => e.id)));
+    for (const co of LISTY) for (const v of w.L[k + co]) { const id = zNr(co, v); if (co === 'bc' ? cw.has(id) : nry.has(v)) dodaj(k, co, id); } }
   try { for (const k in P) localStorage.setItem(SCIEZKI[k].klucz, JSON.stringify(P[k])); } catch { return 'Przeglądarka nie pozwala zapisać postępu.'; }
   if (T) st = czytaj(T);
-  return ile.done + ile.zap ? `Wczytano postęp. Nowe zaliczone ćwiczenia: ${ile.done}, zapisane pytania: ${ile.zap}.` : 'Cały postęp z tego kodu już tu jest.';
+  return ile.done + ile.zap + ile.bq + ile.bc ? `Wczytano postęp. Nowe zaliczone ćwiczenia: ${ile.done}, zapisane pytania: ${ile.zap}, błędne pytania: ${ile.bq}, ćwiczenia do powtórki: ${ile.bc}.` : 'Cały postęp z tego kodu już tu jest.';
 }
 
 /* ---------- widoki ---------- */
@@ -118,9 +139,9 @@ Odkurzacz wyłączono
 };
 const V = {
   wybor() {
-    const pyt = n => `${n} pyta${n % 10 > 1 && n % 10 < 5 && (n % 100 < 10 || n % 100 > 20) ? 'nia' : 'ń'}`;
+    const odm = (n, a, b, c) => `${n} ${n === 1 ? a : n % 10 > 1 && n % 10 < 5 && (n % 100 < 10 || n % 100 > 20) ? b : c}`;
     main.innerHTML = `<section class="wyb"><div class="w"><div class="wita"><h1>Czego chcesz się uczyć?</h1><div class="znak" aria-hidden="true"><svg viewBox="0 0 100 100"><use href="#burst"/></svg><b>04</b></div></div><div class="tory">${Object.entries(SCIEZKI).map(([k, s]) => { const E = s.D.flatMap(x => x.ex), c = czytaj(k).done, n = E.filter(e => c[e.id]).length, [a, b] = s.nazwa.split(' ');
-      return `<a class="${k}" href="#/${k}"><h2><span>${a}</span> <span>${b}</span></h2><p>${s.tech}</p><small>${n ? `Zrobione: ${n} z ${E.length}` : `${E.length} ćwiczeń, ${pyt(s.QUIZ.length)}`}</small>${n ? `<div class="bar" aria-hidden="true"><i style="width:${n / E.length * 100}%"></i></div>` : ''}<div class="ob" aria-hidden="true">${OBRAZ[k]()}</div></a>`; }).join('')}</div></div></section>`;
+      return `<a class="${k}" href="#/${k}"><div class="tg"><h2><span>${a}</span> <span>${b}</span></h2><span class="strz" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></div><p>${s.tech}</p><ul class="meta"><li>${odm(s.D.filter(x => x.ex.length).length, 'dział', 'działy', 'działów')}</li><li>${odm(s.QUIZ.length, 'pytanie', 'pytania', 'pytań')}</li></ul><div class="post"><span>Ćwiczenia: <b>${n} z ${E.length}</b></span><div class="bar" aria-hidden="true"><i style="width:${n / E.length * 100}%"></i></div></div><div class="ob" aria-hidden="true">${OBRAZ[k]()}</div></a>`; }).join('')}</div></div></section>`;
   },
   start() {
     const n = ile(ALL), nast = ALL.find(e => !st.done[e.id]);
@@ -215,7 +236,7 @@ function doPowtorki(box) {
 
 /* ---------- próbny test pisemny ---------- */
 // Jak część pisemna INF.04: 40 pytań, 60 minut, zdaje się od 50%. Odpowiedź można zmieniać do końca testu.
-let zegar;
+let zegar, klawQ = null; // klawQ: obsługa skrótów bieżącego pytania quizu
 function test(box) {
   clearInterval(zegar);
   box.innerHTML = `<div class="zp tst"><h2>Próbny test pisemny</h2><p>Jak na egzaminie: 40 losowych pytań z całej bazy i 60 minut. Zdajesz od 20 dobrych odpowiedzi. Odpowiedzi możesz zmieniać do końca testu.</p><button class="btn gl" id="tgo" type="button">Zacznij test: 40 pytań, 60 minut</button></div>`;
@@ -251,7 +272,7 @@ function quiz(box, d = '', pula) {
   const odp = {}, kol = {}; // wybrana odpowiedź i kolejność odpowiedzi każdego pytania w tej sesji
   let i = glowny ? Math.max(0, Math.min(+st.qp || 0, P.length - 1)) : 0;
   const wybor = d ? `<p class="qzest">${d === 'zap' ? 'Zapisane pytania' : 'Błędne pytania'}. <button class="lnk" type="button" id="qwsz">Wróć do wszystkich pytań (${WSZ.length})</button></p>` : '';
-  const rama = h => { const bylo = $('.quiz', box)?.offsetHeight; box.innerHTML = wybor + h; plynnie($('.quiz', box), bylo); if (d) $('#qwsz').onclick = () => quiz(box); };
+  const rama = h => { klawQ = null; const bylo = $('.quiz', box)?.offsetHeight; box.innerHTML = wybor + h; plynnie($('.quiz', box), bylo); if (d) $('#qwsz').onclick = () => quiz(box); };
   const zapamietaj = n => { if (glowny) { st.qp = n; save(); } };
   const idzDo = n => { i = Math.max(0, Math.min(P.length - 1, n)); zapamietaj(i); pyt(); };
   const wynik = () => {
@@ -264,7 +285,7 @@ function quiz(box, d = '', pula) {
     const q = P[i];
     if (!P.length) return rama(`<div class="info">${d === 'bl' ? 'Nie masz błędnych pytań. Trafiają tu pytania, na które padła zła odpowiedź.' : 'Nie masz jeszcze zapisanych pytań. Przy pytaniu kliknij „Zapisz”.'}</div>`);
     const o = kol[i] ??= mix(q.o.map((t, k) => [t, k === q.ok])), ost = i + 1 === P.length;
-    rama(`<div class="quiz"><div class="stan"><label class="nrq">Pytanie <input id="qnr" type="number" min="1" max="${P.length}" value="${i + 1}" inputmode="numeric" aria-label="Numer pytania, od 1 do ${P.length}"> z ${P.length}</label>${zapB(q)}</div><div class="qg"><div><h2>${esc(q.q)}</h2>${ilustr(q)}</div><div class="odp${q.o.some(x => x.length > 22) ? ' dlugie' : ''}">${o.map(x => `<button type="button" class="${kodowa(x[0])}">${esc(x[0])}</button>`).join('')}</div></div><div class="dol"><div class="nawq"><button class="btn" id="qpop" type="button"${i ? '' : ' disabled'}><span aria-hidden="true">←</span> Poprzednie</button><button class="btn gl" id="qnast" type="button">${ost && !glowny ? 'Pokaż wynik' : ost ? 'Zakończ' : 'Następne <span aria-hidden="true">→</span>'}</button></div><p role="status">Wybierz odpowiedź albo przejdź dalej.</p></div></div>`);
+    rama(`<div class="quiz"><div class="stan"><label class="nrq">Pytanie <input id="qnr" type="number" min="1" max="${P.length}" value="${i + 1}" inputmode="numeric" aria-label="Numer pytania, od 1 do ${P.length}"> z ${P.length}</label>${zapB(q)}</div><div class="qg"><div><h2>${esc(q.q)}</h2>${ilustr(q)}</div><div class="odp${q.o.some(x => x.length > 22) ? ' dlugie' : ''}">${o.map((x, j) => `<button type="button" class="${kodowa(x[0])}" aria-keyshortcuts="${j + 1}">${esc(x[0])}</button>`).join('')}</div></div><div class="dol"><div class="nawq"><button class="btn" id="qpop" type="button" aria-keyshortcuts="ArrowLeft"${i ? '' : ' disabled'}><span aria-hidden="true">←</span> Poprzednie</button><button class="btn gl" id="qnast" type="button" aria-keyshortcuts="Enter ArrowRight">${ost && !glowny ? 'Pokaż wynik' : ost ? 'Zakończ' : 'Następne <span aria-hidden="true">→</span>'}</button></div><p role="status">Wybierz odpowiedź albo przejdź dalej.</p></div></div>`);
     const Bt = $$('.odp button', box);
     const pokaz = k => { Bt.forEach((x, j) => { x.disabled = true; if (o[j][1]) x.classList.add('t'); }); if (!o[k][1]) Bt[k].classList.add('n');
       const p = $('.dol p', box); p.innerHTML = `<strong>${o[k][1] ? 'Dobrze.' : 'Źle.'}</strong> ${esc(q.w)}${o[k][1] ? '' : teoQ(q)}`; p.className = 'jest'; };
@@ -276,6 +297,13 @@ function quiz(box, d = '', pula) {
     const nr = $('#qnr');
     nr.onchange = () => { const n = parseInt(nr.value, 10); if (n >= 1 && n <= P.length) { if (n - 1 !== i) idzDo(n - 1); } else nr.value = i + 1; };
     nr.onkeydown = k => { if (k.key === 'Enter') { k.preventDefault(); nr.onchange(); } };
+    klawQ = k => { if (!box.isConnected) return false;
+      const n = parseInt(k.key, 10), naPrz = k.target.closest?.('button,a,summary');
+      if (n >= 1 && n <= Bt.length) { if (!Bt[n - 1].disabled) Bt[n - 1].click(); return true; }
+      if (k.key === 'ArrowRight' || (k.key === 'Enter' && !naPrz)) { $('#qnast').click(); return true; }
+      if (k.key === 'ArrowLeft') { if (i) $('#qpop').click(); return true; }
+      if (k.key === 's' || k.key === 'S') { $('[data-zap]', box).click(); return true; }
+      return false; };
   };
   pyt();
 }
@@ -336,6 +364,9 @@ $('#szukb').onclick = szukaj;
 // lista ścieżek zamyka się po kliknięciu obok albo klawiszem Esc
 document.addEventListener('click', k => { const d = $('.tor'); if (d.open && !d.contains(k.target)) d.open = false; });
 document.addEventListener('keydown', k => { const d = $('.tor'); if (k.key === 'Escape' && d.open) { d.open = false; $('summary', d).focus(); } });
+// Skróty w quizie: 1–4 wybierają odpowiedź, Enter albo → idzie dalej, ← wraca, S zapisuje pytanie. Nie działają podczas pisania w polu.
+document.addEventListener('keydown', k => { if (!klawQ || k.ctrlKey || k.metaKey || k.altKey || k.target.closest?.('input,textarea,select,[contenteditable]') || $('#okienko')?.open) return;
+  if (klawQ(k)) k.preventDefault(); });
 document.addEventListener('keydown', k => { if (k.key === '/' && !k.ctrlKey && !k.metaKey && !k.altKey && !k.target.closest?.('input,textarea,select,[contenteditable]') && !$('#okienko').open) { k.preventDefault(); szukaj(); } });
 // tryb ciemny: wybór zapisany w przeglądarce, a bez wyboru taki jak w systemie
 const ciemny = matchMedia('(prefers-color-scheme: dark)'), motyw = () => { try { return localStorage.getItem('inf04-motyw'); } catch {} };
@@ -347,7 +378,7 @@ function ustawienia() {
   const MOT = [['jasny', 'Jasny', 'Zawsze jasne tło'], ['ciemny', 'Ciemny', 'Zawsze ciemne tło'], ['', 'Systemowy', 'Tak jak w systemie']];
   o.innerHTML = `<form method="dialog"><header><span>Ustawienia</span><button class="btn" value="x">Zamknij</button></header><div class="usta">
 <section><h3>Wygląd</h3><div class="mot" role="group" aria-label="Wygląd strony">${MOT.map(([m, t, p]) => `<button type="button" data-m="${m}" class="m-${m || 'auto'}"><span class="pod" aria-hidden="true"><i></i><i></i><i></i></span><b>${t}</b><small>${p}</small></button>`).join('')}</div></section>
-<section><h3>Przenieś postęp</h3><p>Uczysz się na kilku urządzeniach? Kod zawiera zrobione ćwiczenia i zapisane pytania ze wszystkich ścieżek.</p>
+<section><h3>Przenieś postęp</h3><p>Uczysz się na kilku urządzeniach? Kod zawiera zrobione ćwiczenia, zapisane i błędne pytania oraz ćwiczenia do powtórki ze wszystkich ścieżek.</p>
 <div class="kroki2"><div class="krok"><b aria-hidden="true">1</b><div><strong>Na tym urządzeniu skopiuj kod</strong><button class="btn gl" id="kz" type="button">Kopiuj kod</button></div></div>
 <p id="kinfo" role="status"></p><div class="krok"><b aria-hidden="true">2</b><div><strong>Na drugim wklej go tutaj</strong><span class="wk"><input id="kp" placeholder="INF04-…" aria-label="Kod postępu" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="btn" id="kw" type="button">Wczytaj</button></span></div></div><p id="kinfo2" role="status"></p></div></section></div></form>`;
   pokazMotyw(); o.showModal();
