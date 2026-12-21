@@ -487,10 +487,13 @@ dialog header .btn:hover{background:#1f1f2014;border-color:#1f1f20}
 @media(max-width:640px){.nawq .btn{flex:1;justify-content:center}}
 @media(max-width:640px){.dol{grid-template-columns:minmax(0,1fr);gap:12px}.nawq .btn{gap:6px;padding:0 10px}}
 .stan.sam>div{flex:1}.stan.sam .nrk{display:block;margin-top:2px;font-size:14px;font-weight:600;color:var(--mid)}.stan.sam .nrk+h3{margin-top:6px}
-/* teoria: śródtytuły w stylu „Przykład”, „Jak to działa” */
-.temat h4{font-size:17px;font-weight:800;font-stretch:112%;line-height:1.25;margin:28px 0 10px;max-width:74ch}
+/* teoria w stylu w3schools: śródtytuły, ramki Przykład i Składnia */
+.temat h4{font-size:18px;font-weight:800;font-stretch:112%;line-height:1.25;margin:30px 0 10px;max-width:74ch}
 .temat h3+h4,.temat h3+p+h4{margin-top:20px}
-.temat h4.prz{display:flex;align-items:center;gap:8px}
-.temat h4.prz::before{content:"";flex:none;width:10px;height:10px;border-radius:3px;background:var(--lime)}
-.temat h4+.kod,.temat h4+.tab{margin-top:8px}
+.temat>.ramka{max-width:none;margin:16px 0 18px;padding:14px 16px 16px;border-radius:14px;background:var(--bg)}
+.ramka-g b{display:block;font-size:13px;font-weight:800;letter-spacing:.04em;text-transform:uppercase}
+.ramka-g p{margin:4px 0 0;max-width:74ch;font-size:15px}
+.ramka .kod{margin:10px 0 0}
+.prz.skl .ramka-g b{color:var(--mid)}
 .temat aside+aside{margin-top:-6px}
+@media(max-width:640px){.temat>.ramka{padding:12px 10px 10px;border-radius:12px}}
