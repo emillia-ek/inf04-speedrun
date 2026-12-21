@@ -118,14 +118,14 @@ const V = {
     main.innerHTML = `<section class="hero"><div class="w"><div class="cut"><div class="lewa"><h1>${SCIEZKI[T].naglowek}</h1><p>${SCIEZKI[T].opis}</p>
 <div class="stick">Zrobione ćwiczenia: <span data-licz="">${n} z ${ALL.length}</span><div class="bar"><i style="width:${n / ALL.length * 100}%"></i></div>${nast ? `<a href="${B}/dzial/${dzial(nast.id).nr}${n ? '/' + nast.id.replace('.', '-') : ''}">${n ? 'Kontynuuj: ' + esc(nast.title) : 'Zacznij od działu 1'}</a>` : `<a href="${B}/powtorka">Wszystko zrobione. Przejdź do quizu</a>`}</div></div>
 <div class="prawa" aria-hidden="true">${OBRAZ[T]()}<svg class="gw" viewBox="0 0 100 100"><use href="#burst"/></svg><b>04</b></div></div></div></section>
-<div class="w"><div class="grid">${D.map(s => `<a class="cut" href="${B}/dzial/${s.nr}"><div class="num">${s.nr}</div><h2>${esc(s.title)}</h2><span>${esc(s.desc)}</span><small>Ćwiczenia: ${ile(s.ex)} z ${s.ex.length}</small><div class="bar" aria-hidden="true"><i style="width:${ile(s.ex) / s.ex.length * 100}%"></i></div></a>`).join('')}</div></div>`;
+<div class="w"><div class="grid">${D.map(s => `<a class="cut" href="${B}/dzial/${s.nr}"><div class="num">${s.nr}</div><h2>${esc(s.title)}</h2><span>${esc(s.desc)}</span>${s.ex.length ? `<small>Ćwiczenia: ${ile(s.ex)} z ${s.ex.length}</small><div class="bar" aria-hidden="true"><i style="width:${ile(s.ex) / s.ex.length * 100}%"></i></div>` : '<small>Arkusze i klucze odpowiedzi</small>'}</a>`).join('')}</div></div>`;
   },
   dzial(nr, cel) {
     const s = D[nr - 1]; if (!s) return V.start();
     const p = D[nr - 2], n = D[nr], pierwsze = s.ex.find(e => !st.done[e.id]);
-    main.innerHTML = `<div class="w dzial"><div class="pion" aria-hidden="true" style="--n:${s.title.length}">${esc(s.title)}</div><div><header class="glowa cut lime"><h1>${s.nr}. ${esc(s.title)}</h1><p>${esc(s.desc)}</p><div class="pigulki"><a href="${B}/dzial/${nr}/teoria">Teoria</a><a href="${B}/dzial/${nr}/zadania">Ćwiczenia: <span data-licz="${nr}" style="margin-left:.3em"></span></a></div></header>
+    main.innerHTML = `<div class="w dzial"><div class="pion" aria-hidden="true" style="--n:${s.title.length}">${esc(s.title)}</div><div><header class="glowa cut lime"><h1>${s.nr}. ${esc(s.title)}</h1><p>${esc(s.desc)}</p><div class="pigulki"><a href="${B}/dzial/${nr}/teoria">Teoria</a>${s.ex.length ? `<a href="${B}/dzial/${nr}/zadania">Ćwiczenia: <span data-licz="${nr}" style="margin-left:.3em"></span></a>` : ''}</div></header>
 <h2 class="sek" id="teoria">Teoria</h2>${s.topics.map(t => temat(t)).join('')}
-<h2 class="sek" id="zadania">Ćwiczenia</h2>${s.ex.map(e => cw(e, cel ? cel === e.id.replace('.', '-') : e === pierwsze)).join('')}
+${s.ex.length ? '<h2 class="sek" id="zadania">Ćwiczenia</h2>' : ''}${s.ex.map(e => cw(e, cel ? cel === e.id.replace('.', '-') : e === pierwsze)).join('')}
 <div class="dalej">${p ? `<a class="btn" href="${B}/dzial/${nr - 1}">← ${esc(p.title)}</a>` : '<span></span>'}${n ? `<a class="btn on" href="${B}/dzial/${+nr + 1}">${esc(n.title)} →</a>` : `<a class="btn on" href="${B}/powtorka">Powtórka →</a>`}</div></div></div>`;
     $$('.cw[open]').forEach(cialo); licz();
     return cel && (document.getElementById(cel) || document.getElementById('z' + cel));

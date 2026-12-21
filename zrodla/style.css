@@ -235,3 +235,6 @@ dialog header{position:sticky;top:0;z-index:2;display:flex;justify-content:space
 @media(prefers-reduced-motion:reduce){.znak svg{animation:none}}
 /* siatka GridLayout */
 .gri .uklad{display:grid;align-content:start;grid-auto-rows:52px}.gri .uklad b{min-width:0;align-content:center;line-height:1.15}.gri .uklad small{font:600 11.5px var(--mono)}.gri .uklad b:nth-child(n+4){background:#eeeff0}
+/* ostatni dział (arkusze) na całą szerokość, gdy zostaje sam w rzędzie */
+.grid a:last-child:nth-child(4n+1){grid-column:1/-1;min-height:0}
+@media(max-width:1000px){.grid a:last-child:nth-child(4n+1){grid-column:auto}.grid a:last-child:nth-child(odd){grid-column:1/-1}}

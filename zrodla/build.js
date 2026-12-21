@@ -1,7 +1,7 @@
 // node build.js – składa jeden plik ../index.html
 const fs = require('fs'), path = require('path'), Kod = require('./sprawdzanie'), esc = Kod.esc;
 const r = f => fs.readFileSync(path.join(__dirname, f), 'utf8');
-const inl = s => s.split(/(`[^`]+`)/).map(p => p[0] === '`' ? `<code>${esc(p.slice(1, -1))}</code>` : esc(p).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/\*(.+?)\*/g, '<em>$1</em>')).join('');
+const inl = s => s.split(/(`[^`]+`)/).map(p => p[0] === '`' ? `<code>${esc(p.slice(1, -1))}</code>` : esc(p).replace(/\[([^\]]+)\]\((https:\/\/[^\s)]+|arkusze\/[\w.-]+\.pdf)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>').replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/\*(.+?)\*/g, '<em>$1</em>')).join('');
 const pre = (code, lang) => `<div class="kod"><button class="kopiuj" type="button">Kopiuj</button><pre tabindex="0"><code>${Kod.col(code, lang)}</code></pre></div>`;
 const FIG = require('./rysunki');
 function md(src) {
@@ -42,7 +42,7 @@ for (const [k, p] of Object.entries(require('./powiazania'))) {
 const DODANE = require('./dodane'), dopisane = new Map(DODANE.flatMap(([k, d, od, doN]) => Array.from({ length: doN - od + 1 }, (_, i) => [`${k} ${d}.${od + i}`, SCIEZKI[k].D[d - 1].ex.find(e => e.id === `${d}.${od + i}`)?.title])));
 const ZDJETE = Object.fromEntries(Object.entries({ mobilne: 'tresc', desktop: 'tresc-wpf', webowe: 'tresc-web', konsola: 'tresc-konsola' }).map(([k, d]) => [k, require('./parse')(path.join(__dirname, d)).map(s => s.usun)]));
 const sha = x => require('crypto').createHash('sha1').update(JSON.stringify(x)).digest('hex').slice(0, 10), K = Object.keys(SCIEZKI);
-const odciskZ = K => sha(K.map(k => [SCIEZKI[k].D.map(d => [...d.ex, ...ZDJETE[k][d.nr - 1]].sort((a, b) => a.id.split('.')[1] - b.id.split('.')[1]).filter(e => !dopisane.has(`${k} ${e.id}`)).map(e => e.id + e.title)), SCIEZKI[k].QUIZ.map(q => q.nr)])), odcisk = [odciskZ(K.slice(0, 3)), odciskZ(K), sha([...dopisane])].join(' ');
+const odciskZ = K => sha(K.map(k => [SCIEZKI[k].D.map(d => [...d.ex, ...ZDJETE[k][d.nr - 1]].sort((a, b) => a.id.split('.')[1] - b.id.split('.')[1]).filter(e => !dopisane.has(`${k} ${e.id}`)).map(e => e.id + e.title)).filter(x => x.length), SCIEZKI[k].QUIZ.map(q => q.nr)])), odcisk = [odciskZ(K.slice(0, 3)), odciskZ(K), sha([...dopisane])].join(' ');
 if (odcisk !== 'a6597cca14 0cf6795d65 6980094eae') throw Error('Zmieniła się lista ćwiczeń lub pytań: stare kody postępu przestaną pasować. Nowe ćwiczenia dopisz w dodane.js. Nowy odcisk: ' + odcisk);
 const json = JSON.stringify(SCIEZKI).replace(/</g, '\\u003c');
 const burst = (n, R, q) => Array.from({ length: n * 2 }, (_, i) => { const a = Math.PI * i / n, k = i % 2 ? q : R; return (50 + k * Math.sin(a)).toFixed(1) + ',' + (50 - k * Math.cos(a)).toFixed(1); }).join(' ');

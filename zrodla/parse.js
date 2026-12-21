@@ -4,7 +4,7 @@ const trimNl = s => s.replace(/^\n+|\s+$/g, '');
 function parse(dir = path.join(__dirname, 'tresc')) {
   return fs.readdirSync(dir).filter(f => /^\d\.md$/.test(f)).sort().map(f => {
     const raw = fs.readFileSync(path.join(dir, f), 'utf8');
-    const [theory, tasks] = raw.split(/^%%$/m);
+    const [theory, tasks = ''] = raw.split(/^%%$/m); // dział bez ćwiczeń nie ma %%
     const nr = +f[0];
     const [title, desc] = theory.match(/^# (.+)$/m)[1].split(' | ');
     const topics = theory.split(/^## /m).slice(1).map((t, i) => {
