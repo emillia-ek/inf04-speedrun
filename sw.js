@@ -1,5 +1,5 @@
 // Plik tworzy build.js. Strona działa bez internetu po pierwszej wizycie, a PDF-y po pierwszym otwarciu.
-const STRONA = 'inf04-strona-b53f74a900', PLIKI = 'inf04-pliki', START = ['./', 'index.html', 'favicon.ico', 'favicon.png', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png', 'manifest.webmanifest'];
+const STRONA = 'inf04-strona-39e89de6cf', PLIKI = 'inf04-pliki', START = ['./', 'index.html', 'favicon.ico', 'favicon.png', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png', 'manifest.webmanifest'];
 self.addEventListener('install', e => e.waitUntil(caches.open(STRONA).then(c => c.addAll(START)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(n => n.startsWith('inf04-strona-') && n !== STRONA).map(n => caches.delete(n)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {

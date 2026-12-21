@@ -539,3 +539,31 @@ dialog header .btn:hover{background:#1f1f2014;border-color:#1f1f20}
 .tory{flex:1;min-height:0;grid-template-rows:minmax(0,1fr);margin-top:clamp(14px,3vh,32px)}
 .tory a{height:auto;min-height:0}
 }
+/* zrobione arkusze: licznik u góry i kolumna „Zrobiony” w tabeli */
+.arkl{display:grid;gap:8px;width:min(380px,100%);margin-top:18px;font-weight:600}
+.arkl .bar{--tor:var(--line)}
+.arkb{display:grid;place-items:center;width:30px;height:30px;padding:0;border:1.5px solid var(--line);border-radius:9px;background:none;color:var(--ink);cursor:pointer;transition:background .2s,border-color .2s}
+.arkb:hover{border-color:var(--ink)}
+.arkb svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.8;stroke-linecap:round;stroke-linejoin:round;opacity:0;transition:opacity .2s}
+.arkb[aria-pressed=true]{background:var(--lime);border-color:var(--lime);color:#1f1f20}
+.arkb[aria-pressed=true] svg{opacity:1}
+tr.arkok td{background:color-mix(in srgb,var(--lime) 12%,transparent)}
+/* kolumna „Zrobiony”: pole na środku komórki */
+.arkt th:last-child,.arkt td:last-child{width:1%;padding-right:0;text-align:center;white-space:nowrap}
+.arkt td:last-child{vertical-align:middle}
+.arkt td:last-child .arkb{margin:0 auto}
+/* tabela arkuszy na telefonie: każdy wiersz to kafelek, a pole „Zrobiony” jest z prawej */
+@media(max-width:640px){
+.temat .tab:has(.arkt){overflow:visible}
+.arkt,.arkt tbody{display:block}
+.arkt thead,.arkt tr:has(th){display:none}
+.arkt tr{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:14px;padding:12px 10px;border-bottom:1px solid var(--line)}
+.arkt td{display:block;grid-column:1;padding:0;border:0}
+.arkt td:nth-child(1){font-weight:700}
+.arkt td:nth-child(2){font:12.5px/1.5 var(--mono);color:var(--mid)}
+.arkt td:nth-child(3){margin-top:2px}
+.arkt td:nth-child(4){margin-top:6px}
+.arkt td:nth-child(5){grid-column:2;grid-row:1/span 4;align-self:center}
+.arkt .arkb{width:38px;height:38px}
+tr.arkok{background:color-mix(in srgb,var(--lime) 12%,transparent)}tr.arkok td{background:none}
+}

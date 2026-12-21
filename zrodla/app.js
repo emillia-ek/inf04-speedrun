@@ -15,6 +15,11 @@ const save = () => { try { localStorage.setItem(SCIEZKI[T].klucz, JSON.stringify
 const zmien = (k, f) => { if (k === T) { f(st); save(); return; } const x = czytaj(k); f(x); try { localStorage.setItem(SCIEZKI[k].klucz, JSON.stringify(x)); } catch {} };
 const blad = (k, nr, zle) => { zmien(k, x => zle ? x.bq[nr] = 1 : delete x.bq[nr]); liczB(); };
 const ile = ex => ex.filter(e => st.done[e.id]).length;
+// Zrobione arkusze egzaminacyjne są wspólne dla wszystkich ścieżek, bo jeden arkusz ma dwie części (np. konsolową i mobilną).
+const KARK = 'inf04-arkusze', RE_ARK = /INF\.04-0\d-\d\d\.\d\d-SG/g;
+const arkZ = () => { try { return JSON.parse(localStorage.getItem(KARK)) || {}; } catch { return {}; } };
+const arkZapisz = x => { try { localStorage.setItem(KARK, JSON.stringify(x)); } catch {} };
+const ARKUSZE = new Set(Object.values(SCIEZKI).flatMap(s => s.D.flatMap(d => d.topics.flatMap(t => t.html.match(RE_ARK) || []))));
 const dzial = id => D[id.split(/[.-]/)[0] - 1];
 // dział z arkuszami egzaminacyjnymi (bez ćwiczeń) ma własną pozycję w menu
 const ark = () => D.find(s => !s.ex.length), nauka = () => D.filter(s => s.ex.length);
@@ -70,6 +75,25 @@ function cialo(d) {
 main.addEventListener('toggle', k => { if (k.target.matches('.cw') && k.target.open) cialo(k.target); }, true);
 const licz = () => $$('[data-licz]').forEach(x => { const ex = x.dataset.licz ? D[x.dataset.licz - 1].ex : ALL; x.textContent = `${ile(ex)} z ${ex.length}`; });
 
+// Kolumna „Zrobiony” w tabeli arkuszy i licznik u góry działu z arkuszami
+function arkWidok() {
+  const wsz = new Set();
+  $$('.temat table', main).forEach(tb => { tb.classList.add('arkt'); const g = $('thead tr', tb) || $('tr', tb); if (g && $('th', g)) g.insertAdjacentHTML('beforeend', '<th>Zrobiony</th>');
+    $$('tr', tb).forEach(t => { if ($('th', t)) return; const k = (t.innerHTML.match(RE_ARK) || [])[0]; if (!k) return; t.dataset.arkw = k; wsz.add(k);
+      t.insertAdjacentHTML('beforeend', `<td><button type="button" class="arkb" data-ark="${k}" aria-pressed="false" aria-label="Zrobiony arkusz ${k}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></button></td>`); }); });
+  $('.gora', main).insertAdjacentHTML('beforeend', `<div class="arkl"><span>Zrobione arkusze: <b data-arkl></b></span><div class="bar" aria-hidden="true"><i></i></div></div>`);
+  main.dataset.arkN = wsz.size; arkOdswiez();
+}
+function arkOdswiez() {
+  const Z = arkZ(), n = +main.dataset.arkN || 0, zr = new Set();
+  $$('[data-ark]', main).forEach(b => { const on = !!Z[b.dataset.ark]; b.setAttribute('aria-pressed', on); if (on) zr.add(b.dataset.ark); });
+  $$('tr[data-arkw]', main).forEach(t => { const on = !!Z[t.dataset.arkw]; t.classList.toggle('arkok', on); if (on) zr.add(t.dataset.arkw); });
+  const l = $('[data-arkl]', main); if (l) { l.textContent = `${zr.size} z ${n}`; $('.arkl .bar i', main).style.width = (n ? zr.size / n * 100 : 0) + '%'; }
+}
+main.addEventListener('click', k => { const b = k.target.closest('[data-ark]'); if (!b) return; const Z = arkZ(), a = b.dataset.ark;
+  if (Z[a]) Z[a] = 0; else Z[a] = 1;
+  arkZapisz(Object.fromEntries(Object.entries(Z).filter(x => x[1]))); arkOdswiez(); });
+
 /* ---------- kod postępu ---------- */
 // Każde ćwiczenie i pytanie to jeden bit, w stałej kolejności. Zmiana kolejności lub liczby psuje stare kody (pilnuje tego build.js).
 // Zapis to cyfry i litery bez rozróżniania wielkości, żeby komunikatory niczego nie zmieniły.
@@ -80,17 +104,21 @@ const suma = n => { let h = 7; for (const c of n.toString(36)) h = (h * 31 + c.c
 // Druga część kodu (po drugim myślniku) to listy numerów: zapisane pytania, błędne pytania i ćwiczenia do powtórki każdej ścieżki.
 // Numery pytań są stałe w całej bazie, a ćwiczenie d.i zapisuje się jako d*100+i. Każda lista to liczba elementów i odstępy między numerami.
 // Liczba to cyfry o podstawie 18: ostatnia cyfra ze znaków 0–H, wcześniejsze ze znaków I–Z. Na końcu są 3 znaki sumy kontrolnej.
-// Starsze kody nie mają drugiej części i dalej działają.
+// Po listach ścieżek może być jeszcze lista zrobionych arkuszy. Starsze kody nie mają drugiej części albo tej listy i dalej działają.
 const ZN = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ', LISTY = ['zap', 'bq', 'bc'];
 const cyfry = v => { let t = ZN[v % 18]; for (v = Math.floor(v / 18); v; v = Math.floor(v / 18)) t = ZN[18 + v % 18] + t; return t; };
 const suma2 = t => { let h = 11; for (const c of t) h = (h * 37 + c.charCodeAt(0)) % 46649; return h.toString(36).toUpperCase().padStart(3, '0'); };
 const naNr = (co, id) => co === 'bc' ? (([d, i]) => d * 100 + +i)(id.split('.')) : +id;
+// arkusz INF.04-0X-RR.MM-SG zapisuje się jako RR*1000 + MM*10 + X
+const naArk = a => { const [, x, rr, mm] = a.match(/-0(\d)-(\d\d)\.(\d\d)-/); return rr * 1000 + mm * 10 + +x; };
+const zArk = v => `INF.04-0${v % 10}-${String(Math.floor(v / 1000)).padStart(2, '0')}.${String(Math.floor(v / 10) % 100).padStart(2, '0')}-SG`;
 const zNr = (co, v) => co === 'bc' ? `${Math.floor(v / 100)}.${v % 100}` : String(v);
 function kodPostepu() {
   const P = Object.fromEntries(Object.keys(SCIEZKI).map(k => [k, czytaj(k)])); let n = 0n, e = '', cos = false;
   bity().forEach(([k, co, id], i) => { if (P[k][co][id]) n |= 1n << BigInt(i); });
-  for (const k in P) for (const co of LISTY) { const v = Object.keys(P[k][co]).filter(id => P[k][co][id]).map(id => naNr(co, id)).filter(x => x > 0).sort((a, b) => a - b);
-    if (v.length) cos = true; e += cyfry(v.length) + v.map((x, i) => cyfry(x - (i ? v[i - 1] : 0))).join(''); }
+  const lista = v => { v.sort((a, b) => a - b); if (v.length) cos = true; e += cyfry(v.length) + v.map((x, i) => cyfry(x - (i ? v[i - 1] : 0))).join(''); };
+  for (const k in P) for (const co of LISTY) lista(Object.keys(P[k][co]).filter(id => P[k][co][id]).map(id => naNr(co, id)).filter(x => x > 0));
+  const A = Object.keys(arkZ()).filter(a => ARKUSZE.has(a)).map(naArk); if (A.length) lista(A);
   if (!n && !cos) return '';
   return 'INF04-' + (n * 46649n + suma(n)).toString(36).toUpperCase() + (cos ? '-' + e + suma2(e) : '');
 }
@@ -103,7 +131,9 @@ function odczytaj(tekst) {
     let L = null;
     if (m[2]) { const r = m[2].toUpperCase(), e = r.slice(0, -3); if (r.length < 4 || suma2(e) !== r.slice(-3)) continue;
       let p = 0; const liczba = () => { let v = 0; for (;;) { if (p >= e.length) throw 0; const d = ZN.indexOf(e[p++]); if (d < 18) return v * 18 + d; v = v * 18 + d - 18; } };
-      try { L = {}; for (const k of Object.keys(SCIEZKI)) for (const co of LISTY) { const ile = liczba(); let v = 0; L[k + co] = Array.from({ length: ile }, () => v += liczba()); } if (p !== e.length) throw 0; } catch { continue; } }
+      try { L = {}; const czytajL = () => { const ile = liczba(); let v = 0; return Array.from({ length: ile }, () => v += liczba()); };
+        for (const k of Object.keys(SCIEZKI)) for (const co of LISTY) L[k + co] = czytajL();
+        L.ark = p < e.length ? czytajL() : []; if (p !== e.length) throw 0; } catch { continue; } }
     if (n || L) return { n, L };
   }
 }
@@ -111,14 +141,15 @@ function odczytaj(tekst) {
 function wczytajKod(tekst) {
   if (!tekst.trim()) return 'Najpierw wklej kod.';
   const w = odczytaj(tekst); if (!w) return 'Ten kod jest niepełny lub błędny. Skopiuj go jeszcze raz w całości.';
-  const P = Object.fromEntries(Object.keys(SCIEZKI).map(k => [k, czytaj(k)])), ile = { done: 0, zap: 0, bq: 0, bc: 0 }, nry = new Set(BAZA.map(q => q.nr));
+  const P = Object.fromEntries(Object.keys(SCIEZKI).map(k => [k, czytaj(k)])), ile = { done: 0, zap: 0, bq: 0, bc: 0, ark: 0 }, nry = new Set(BAZA.map(q => q.nr));
   const dodaj = (k, co, id) => { if (!P[k][co][id]) { P[k][co][id] = 1; ile[co]++; } };
   bity().forEach(([k, co, id], i) => { if (w.n >> BigInt(i) & 1n) dodaj(k, co, id); });
   if (w.L) for (const k in P) { const cw = new Set(SCIEZKI[k].D.flatMap(d => d.ex.map(e => e.id)));
     for (const co of LISTY) for (const v of w.L[k + co]) { const id = zNr(co, v); if (co === 'bc' ? cw.has(id) : nry.has(v)) dodaj(k, co, id); } }
-  try { for (const k in P) localStorage.setItem(SCIEZKI[k].klucz, JSON.stringify(P[k])); } catch { return 'Przeglądarka nie pozwala zapisać postępu.'; }
+  const Z = arkZ(); if (w.L) for (const v of w.L.ark) { const a = zArk(v); if (ARKUSZE.has(a) && !Z[a]) { Z[a] = 1; ile.ark++; } }
+  try { for (const k in P) localStorage.setItem(SCIEZKI[k].klucz, JSON.stringify(P[k])); localStorage.setItem(KARK, JSON.stringify(Z)); } catch { return 'Przeglądarka nie pozwala zapisać postępu.'; }
   if (T) st = czytaj(T);
-  return ile.done + ile.zap + ile.bq + ile.bc ? `Wczytano postęp. Nowe zaliczone ćwiczenia: ${ile.done}, zapisane pytania: ${ile.zap}, błędne pytania: ${ile.bq}, ćwiczenia do powtórki: ${ile.bc}.` : 'Cały postęp z tego kodu już tu jest.';
+  return ile.done + ile.zap + ile.bq + ile.bc + ile.ark ? `Wczytano postęp. Nowe zaliczone ćwiczenia: ${ile.done}, zapisane pytania: ${ile.zap}, błędne pytania: ${ile.bq}, ćwiczenia do powtórki: ${ile.bc}, zrobione arkusze: ${ile.ark}.` : 'Cały postęp z tego kodu już tu jest.';
 }
 
 /* ---------- widoki ---------- */
@@ -158,6 +189,7 @@ const V = {
 ${arkusze ? '' : '<h2 class="sek" id="teoria">Teoria</h2>'}${s.topics.map(t => temat(t)).join('')}
 ${s.ex.length ? '<h2 class="sek" id="zadania">Ćwiczenia</h2>' : ''}${s.ex.map(e => cw(e, cel ? cel === e.id.replace('.', '-') : e === pierwsze)).join('')}
 <div class="dalej">${p ? `<a class="btn" href="${B}/dzial/${nr - 1}">← ${esc(p.title)}</a>` : '<span></span>'}${n ? `<a class="btn" href="${B}/${n.ex.length ? 'dzial/' + (+nr + 1) : 'arkusze'}">${esc(n.title)} →</a>` : `<a class="btn" href="${B}/powtorka">Powtórka →</a>`}</div></div>`;
+    if (arkusze) arkWidok();
     $$('.cw[open]').forEach(cialo); licz(); zakladka();
     return cel && (document.getElementById(cel) || document.getElementById('z' + cel));
   },
@@ -378,7 +410,7 @@ function ustawienia() {
   const MOT = [['jasny', 'Jasny', 'Zawsze jasne tło'], ['ciemny', 'Ciemny', 'Zawsze ciemne tło'], ['', 'Systemowy', 'Tak jak w systemie']];
   o.innerHTML = `<form method="dialog"><header><span>Ustawienia</span><button class="btn" value="x">Zamknij</button></header><div class="usta">
 <section><h3>Wygląd</h3><div class="mot" role="group" aria-label="Wygląd strony">${MOT.map(([m, t, p]) => `<button type="button" data-m="${m}" class="m-${m || 'auto'}"><span class="pod" aria-hidden="true"><i></i><i></i><i></i></span><b>${t}</b><small>${p}</small></button>`).join('')}</div></section>
-<section><h3>Przenieś postęp</h3><p>Uczysz się na kilku urządzeniach? Kod zawiera zrobione ćwiczenia, zapisane i błędne pytania oraz ćwiczenia do powtórki ze wszystkich ścieżek.</p>
+<section><h3>Przenieś postęp</h3><p>Uczysz się na kilku urządzeniach? Kod zawiera zrobione ćwiczenia, zapisane i błędne pytania, ćwiczenia do powtórki i zrobione arkusze ze wszystkich ścieżek.</p>
 <div class="kroki2"><div class="krok"><b aria-hidden="true">1</b><div><strong>Na tym urządzeniu skopiuj kod</strong><button class="btn gl" id="kz" type="button">Kopiuj kod</button></div></div>
 <p id="kinfo" role="status"></p><div class="krok"><b aria-hidden="true">2</b><div><strong>Na drugim wklej go tutaj</strong><span class="wk"><input id="kp" placeholder="INF04-…" aria-label="Kod postępu" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="btn" id="kw" type="button">Wczytaj</button></span></div></div><p id="kinfo2" role="status"></p></div></section></div></form>`;
   pokazMotyw(); o.showModal();
